@@ -14,7 +14,7 @@ class PendingShipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:unassignedShipments.view', only: ['index']),
-            new Middleware('can:unassignedShipments.assign', only: ['assign', 'storeAssignment']),
+            new Middleware('can:shipments.assign', only: ['assign', 'storeAssignment']),
         ];
     }
 

@@ -6,7 +6,10 @@ use App\Models\Company;
 use App\Models\Manager;
 use App\Models\Shipment;
 use Illuminate\Pagination\LengthAwarePaginator;
-
+use App\Models\Driver;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 class PendingShipmentService
 {
     public function paginate(int $managerId, array $filters): LengthAwarePaginator
@@ -27,7 +30,7 @@ class PendingShipmentService
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search, $digits) {
                 $query->whereHas('recipient', fn ($q) => $q->where('name', 'ilike', "%{$search}%"));
 
-                // El código DB-1043 equivale al id 1043
+            
                 if ($digits !== '' && strlen($digits) <= 9) {
                     $query->orWhere('id', (int) $digits);
                 }

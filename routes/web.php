@@ -25,13 +25,19 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('contracts', ContractController::class);
     Route::resource('recipients', RecipientController::class);
     Route::resource('shipments', ShipmentController::class);
-    Route::get('unassigned-shipments', [PendingShipmentController::class, 'index'])
-        ->name('unassigned-shipments.index');
+    Route::resource('unassigned-shipments', PendingShipmentController::class)
+    ->only(['index']);
+
+    Route::get('unassigned-shipments/{shipment}/assign', [PendingShipmentController::class, 'assign'])
+        ->name('unassigned-shipments.assign');
+
+    Route::post('unassigned-shipments/{shipment}/assign', [PendingShipmentController::class, 'storeAssignment'])
+        ->name('unassigned-shipments.assign.store');
     Route::middleware([RoleMiddleware::class.':manager', 'can:shipments.return'])->group(function () {
         Route::get('returns', [ShipmentReturnController::class, 'index'])->name('returns.index');
         Route::post('returns', [ShipmentReturnController::class, 'store'])->name('returns.store');
     });
-});
+    });
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';

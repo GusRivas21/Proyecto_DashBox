@@ -23,7 +23,7 @@ type Transporter = {
 
 type StatusFilter = 'all' | 'active' | 'inactive';
 
-export default function TransportersIndex({ transporters }: { transporters: Transporter[] }) {
+export default function TransportersIndex({ transporters, canCreate }: { transporters: Transporter[]; canCreate: boolean }) {
     const { flash } = usePage<{ flash?: { success?: string | null } }>().props;
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState<StatusFilter>('all');
@@ -69,19 +69,21 @@ export default function TransportersIndex({ transporters }: { transporters: Tran
                         title="Transportistas"
                         description="Consulta y administra los transportistas disponibles para las operaciones de tu zona."
                     >
-                        <Link
-                            href="/transporters/create"
-                            className="btn-brand inline-flex h-10 items-center justify-center px-4 whitespace-nowrap shadow-sm transition hover:-translate-y-0.5"
-                        >
-                            Registrar transportista
-                        </Link>
+                        {canCreate && (
+                            <Link
+                                href="/transporters/create"
+                                className="btn-brand inline-flex h-10 items-center justify-center px-4 whitespace-nowrap shadow-sm transition hover:-translate-y-0.5"
+                            >
+                                Registrar transportista
+                            </Link>
+                        )}
                     </PageHeader>
 
                     <div className="flex flex-col gap-3 rounded-lg border border-sky-200 bg-sky-50/80 px-4 py-3 text-sm sm:flex-row sm:items-start dark:border-sky-900 dark:bg-sky-950/30">
                         <span className="mt-0.5 shrink-0 rounded-full bg-sky-100 px-2.5 py-1 text-[10px] font-bold tracking-wider text-sky-800 uppercase dark:bg-sky-900 dark:text-sky-100">
                             Vista previa
                         </span>
-                        <p className="leading-relaxed text-sky-950 dark:text-sky-100">El registro y la baja están en modo de demostración.</p>
+                        <p className="leading-relaxed text-sky-950 dark:text-sky-100">La baja está en modo de demostración.</p>
                     </div>
 
                     {flash?.success && (

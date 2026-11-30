@@ -19,11 +19,11 @@ type Transporter = {
 export default function EditTransporter({
     transporter,
     options,
-    managerZone = null,
+    managerZone,
 }: {
     transporter: Transporter;
     options: DriverOptions;
-    managerZone?: DriverOption | null;
+    managerZone: DriverOption;
 }) {
     const initialValues: Partial<DriverFormValues> = {
         first_name: transporter.first_name,
@@ -31,7 +31,6 @@ export default function EditTransporter({
         national_id: transporter.national_id.replace(/^(\d{8})(\d)$/, '$1-$2'),
         license_number: transporter.license_number,
         phone: transporter.phone ?? '',
-        zone_id: managerZone ? String(managerZone.id) : '',
         manager_id: String(transporter.manager_id),
         vehicle_id: transporter.vehicle_id === null ? '' : String(transporter.vehicle_id),
     };

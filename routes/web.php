@@ -23,12 +23,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('transporters', [TransporterController::class, 'index'])
         ->middleware('can:transporters.view')->name('transporters.index');
 
-    // Vista previa del registro de HU-6.
-    Route::get('transporters/create', function () {
-        return Inertia::render('transporters/create', [
-            'options' => ['zones' => [], 'managers' => [], 'vehicles' => []],
-        ]);
-    })->middleware('can:transporters.view')->name('transporters.create');
+    Route::get('transporters/create', [TransporterController::class, 'create'])
+        ->middleware(['can:transporters.view', 'can:transporters.create'])->name('transporters.create');
+    Route::post('transporters', [TransporterController::class, 'store'])
+        ->middleware(['can:transporters.view', 'can:transporters.create'])->name('transporters.store');
 
     Route::get('transporters/{driver}/edit', [TransporterController::class, 'edit'])
         ->middleware('can:transporters.view')->name('transporters.edit');

@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreDriverRequest;
 use App\Http\Requests\UpdateDriverRequest;
 use App\Models\Driver;
 use App\Models\Manager;
 use App\Services\TransporterService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,7 +45,35 @@ class TransporterController extends Controller
                 'deleted_at' => $driver->deleted_at?->toISOString(),
             ]);
 
-        return Inertia::render('transporters/index', ['transporters' => $transporters]);
+        return Inertia::render('transporters/index', [
+            'transporters' => $transporters,
+            'canCreate' => $request->user()->can('transporters.create'),
+        ]);
+    }
+
+    public function create(Request $request, TransporterService $service): Response
+    {
+        $manager = $this->manager($request);
+        $zone = $manager->zone;
+
+        return Inertia::render('transporters/create', [
+            'managerId' => $manager->id,
+            'managerZone' => ['id' => $zone->id, 'label' => $zone->district.', '.$zone->department],
+            'options' => $service->options($manager->zone_id),
+        ]);
+    }
+
+    public function store(StoreDriverRequest $request, TransporterService $service): RedirectResponse
+    {
+        try {
+            $service->register($request->user()->getKey(), $request->validated());
+        } catch (QueryException $error) {
+            Log::error('No se pudo registrar el transportista.', ['sqlstate' => $error->getCode()]);
+
+            return back()->with('error', 'No se pudo registrar el transportista. Intentalo nuevamente.');
+        }
+
+        return to_route('transporters.index')->with('success', 'Transportista y cuenta de acceso creados.');
     }
 
     public function edit(Request $request, Driver $driver, TransporterService $service): Response
@@ -62,7 +93,7 @@ class TransporterController extends Controller
                 'vehicle_id' => $driver->vehicle_id,
             ],
             'managerZone' => $zone,
-            'options' => $service->options($driver),
+            'options' => $service->options($driver->zone_id, $driver),
         ]);
     }
 

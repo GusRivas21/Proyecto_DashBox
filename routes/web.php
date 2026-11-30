@@ -10,6 +10,7 @@ use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\PendingShipmentController;
 use App\Http\Controllers\ShipmentReportController;
 use App\Http\Controllers\ShipmentReturnController;
+use Spatie\Permission\Middleware\RoleMiddleware;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
@@ -29,16 +30,6 @@ Route::middleware(['auth'])->group(function () {
     // Envíos pendientes de asignación
     Route::get('unassigned-shipments', [PendingShipmentController::class, 'index'])
         ->name('unassigned-shipments.index');
-    Route::get('unassigned-shipments', [PendingShipmentController::class, 'index'])
-        ->name('unassigned-shipments.index');
-    Route::middleware([RoleMiddleware::class.':administrator|manager', 'can:reports.view'])->group(function () {
-        Route::get('reports', [ShipmentReportController::class, 'index'])->name('reports.index');
-        Route::get('reports/export', [ShipmentReportController::class, 'export'])
-            ->middleware('can:reports.generate')->name('reports.export');
-    });
-});
-    Route::resource('unassigned-shipments', PendingShipmentController::class)
-    ->only(['index']);
 
     Route::get('unassigned-shipments/{shipment}/assign', [PendingShipmentController::class, 'assign'])
         ->name('unassigned-shipments.assign');
@@ -50,6 +41,13 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('can:shipments.return')->group(function () {
         Route::get('returns', [ShipmentReturnController::class, 'index'])->name('returns.index');
         Route::post('returns', [ShipmentReturnController::class, 'store'])->name('returns.store');
+    });
+
+    // Reportes e historial
+    Route::middleware([RoleMiddleware::class.':administrator|manager', 'can:reports.view'])->group(function () {
+        Route::get('reports', [ShipmentReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/export', [ShipmentReportController::class, 'export'])
+            ->middleware('can:reports.generate')->name('reports.export');
     });
 });
 

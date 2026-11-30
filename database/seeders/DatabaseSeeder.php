@@ -20,7 +20,8 @@ class DatabaseSeeder extends Seeder
             AdministratorSeeder::class,
             ManagerSeeder::class,
             CompanySeeder::class,
-            DriverSeeder::class
+            DriverSeeder::class,
+            TransporterSeeder::class,
         ]);
     }
 }

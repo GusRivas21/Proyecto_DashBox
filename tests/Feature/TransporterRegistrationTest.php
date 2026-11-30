@@ -5,15 +5,15 @@ use App\Models\Manager;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Zone;
-use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
+use Tests\Support\TransporterTestSeeder;
 
 beforeEach(function () {
     $this->withoutVite();
-    $this->seed(DatabaseSeeder::class);
+    $this->seed(TransporterTestSeeder::class);
     $this->manager = Manager::firstOrFail();
 });
 

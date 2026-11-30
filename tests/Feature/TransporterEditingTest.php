@@ -5,12 +5,12 @@ use App\Models\Manager;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Zone;
-use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\TransporterTestSeeder;
 
 beforeEach(function () {
-    $this->seed(DatabaseSeeder::class);
+    $this->seed(TransporterTestSeeder::class);
     $this->manager = Manager::query()->firstOrFail();
     $this->driver = Driver::query()->firstOrFail();
 });

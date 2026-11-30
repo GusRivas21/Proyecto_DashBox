@@ -68,18 +68,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('assigned-shipments', [AssignedShipmentController::class, 'index'])
         ->name('assigned-shipments.index');
 
-    Route::get('transporters', [TransporterController::class, 'index'])
-        ->middleware('can:transporters.view')->name('transporters.index');
-
-    Route::get('transporters/create', [TransporterController::class, 'create'])
-        ->middleware(['can:transporters.view', 'can:transporters.create'])->name('transporters.create');
-    Route::post('transporters', [TransporterController::class, 'store'])
-        ->middleware(['can:transporters.view', 'can:transporters.create'])->name('transporters.store');
-
-    Route::get('transporters/{driver}/edit', [TransporterController::class, 'edit'])
-        ->middleware('can:transporters.view')->name('transporters.edit');
-    Route::put('transporters/{driver}', [TransporterController::class, 'update'])
-        ->middleware('can:transporters.view')->name('transporters.update');
+    Route::resource('transporters', TransporterController::class)
+        ->only(['index', 'create', 'store', 'edit', 'update'])
+        ->parameters(['transporters' => 'driver'])
+        ->middleware('can:transporters.view')
+        ->middlewareFor(['create', 'store'], 'can:transporters.create');
 });
 
 require __DIR__.'/settings.php';

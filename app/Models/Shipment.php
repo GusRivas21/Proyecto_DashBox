@@ -10,12 +10,21 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Shipment extends Model
 {
     public const STATUSES = ['registered', 'assigned', 'in_transit', 'delivered', 'returned', 'cancelled'];
+    public const STATUS_LABELS = [
+        'registered' => 'Pendiente',
+        'assigned' => 'Asignado',
+        'in_transit' => 'En camino',
+        'delivered' => 'Entregado',
+        'returned' => 'Devuelto',
+        'cancelled' => 'Cancelado',
+    ];
     public const SIZES = ['small', 'medium', 'large'];
     public const CARGO_TYPES = ['fragile', 'neutral', 'heavy'];
 
     protected $fillable = [
         'company_id',   
         'recipient_id',
+        'delivery_address',
         'manager_id',
         'driver_id',
         'size',
@@ -31,6 +40,11 @@ class Shipment extends Model
     public function recipient(): BelongsTo
     {
         return $this->belongsTo(Recipient::class);
+    }
+
+    public function deliveryAddress(): ?string
+    {
+        return $this->delivery_address ?? $this->recipient?->address;
     }
 
     public function manager(): BelongsTo

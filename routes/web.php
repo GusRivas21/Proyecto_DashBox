@@ -10,6 +10,7 @@ use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\PendingShipmentController;
 use App\Http\Controllers\ShipmentReportController;
 use App\Http\Controllers\ShipmentReturnController;
+use App\Http\Controllers\EmergencyShipmentController;
 use Spatie\Permission\Middleware\RoleMiddleware;
 
 Route::get('/', function () {
@@ -26,6 +27,14 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('contracts', ContractController::class);
     Route::resource('recipients', RecipientController::class);
     Route::resource('shipments', ShipmentController::class);
+
+    Route::middleware([RoleMiddleware::class.':administrator|manager', 'can:emergency.view'])->group(function () {
+        Route::get('emergency', [EmergencyShipmentController::class, 'index'])->name('emergency.index');
+        Route::get('emergency/{shipment}/edit', [EmergencyShipmentController::class, 'edit'])
+            ->middleware('can:emergency.edit')->whereNumber('shipment')->name('emergency.edit');
+        Route::patch('emergency/{shipment}', [EmergencyShipmentController::class, 'update'])
+            ->middleware('can:emergency.edit')->whereNumber('shipment')->name('emergency.update');
+    });
 
     // Envíos pendientes de asignación
     Route::get('unassigned-shipments', [PendingShipmentController::class, 'index'])

@@ -136,6 +136,8 @@ class RolePermissionSeeder extends Seeder
 
             'transporters.view',
 
+            'transporters.create',
+
             'vehicles.view',
 
             'unassignedShipments.view',

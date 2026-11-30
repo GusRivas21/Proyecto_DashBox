@@ -1,6 +1,6 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { Save } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +28,8 @@ export type DriverFormValues = {
     manager_id: string;
     vehicle_id: string;
     email: string;
+    password: string;
+    password_confirmation: string;
 };
 
 const emptyValues: DriverFormValues = {
@@ -40,10 +42,12 @@ const emptyValues: DriverFormValues = {
     manager_id: '',
     vehicle_id: '',
     email: '',
+    password: '',
+    password_confirmation: '',
 };
 
 const selectClass =
-    'h-11 w-full rounded-md border bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:bg-muted/50 disabled:text-muted-foreground';
+    'h-11 w-full rounded-md border bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:bg-muted/50 disabled:text-muted-foreground dark:[color-scheme:dark]';
 
 function TextField({
     id,
@@ -149,7 +153,9 @@ function OptionField({
                 className={selectClass}
             >
                 {!locked && (
-                    <option value="">{enabled ? `Selecciona ${label.toLowerCase()}` : (emptyLabel ?? 'Opciones pendientes del backend')}</option>
+                    <option value="">
+                        {enabled ? (required ? `Selecciona ${label.toLowerCase()}` : 'Sin asignar') : (emptyLabel ?? 'No hay opciones disponibles')}
+                    </option>
                 )}
                 {options.map((option) => (
                     <option key={option.id} value={option.id}>
@@ -159,41 +165,54 @@ function OptionField({
             </select>
             <InputError message={error} />
             {hint && <p className="text-muted-foreground text-xs leading-relaxed">{hint}</p>}
-            {!enabled && !hint && (
-                <p className="text-muted-foreground text-xs leading-relaxed">El backend debe proporcionar las opciones disponibles.</p>
-            )}
         </div>
     );
 }
 
 export default function DriverForm({
     mode,
+    transporterId,
     options,
     initialValues,
-    managerZone = null,
+    managerZone,
 }: {
-    mode: 'create' | 'edit';
     options: DriverOptions;
     initialValues?: Partial<DriverFormValues>;
-    managerZone?: DriverOption | null;
-}) {
-    const { errors = {} } = usePage<{
-        errors?: Partial<Record<keyof DriverFormValues, string>>;
-    }>().props;
-    const [values, setValues] = useState<DriverFormValues>({
+    managerZone: DriverOption;
+} & ({ mode: 'create'; transporterId?: never } | { mode: 'edit'; transporterId: number })) {
+    const {
+        data: values,
+        setData,
+        post,
+        put,
+        reset,
+        processing,
+        errors,
+        clearErrors,
+    } = useForm<DriverFormValues>({
         ...emptyValues,
         ...initialValues,
-        zone_id: managerZone ? String(managerZone.id) : '',
+        zone_id: String(managerZone.id),
     });
-    const [notice, setNotice] = useState(false);
     const isEdit = mode === 'edit';
-    const availableVehicles = options.vehicles.filter((vehicle) => vehicle.status === 'available');
+    const availableVehicles = options.vehicles.filter(
+        (vehicle) => vehicle.status === 'available' || String(vehicle.id) === initialValues?.vehicle_id,
+    );
 
-    const update = (key: keyof DriverFormValues, value: string) => setValues((current) => ({ ...current, [key]: value }));
+    const update = (key: keyof DriverFormValues, value: string) => {
+        setData(key, value);
+        clearErrors(key);
+    };
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        setNotice(true);
+        if (mode === 'edit') {
+            put(`/transporters/${transporterId}`);
+        } else {
+            post('/transporters', {
+                onFinish: () => reset('password', 'password_confirmation'),
+            });
+        }
     };
 
     return (
@@ -245,7 +264,7 @@ export default function DriverForm({
                             value={values.national_id}
                             onChange={(value) => update('national_id', value)}
                             required
-                            pattern="[0-9]{8}-[0-9]"
+                            pattern={isEdit && values.national_id === initialValues?.national_id ? undefined : '[0-9]{8}-[0-9]'}
                             maxLength={10}
                             error={errors.national_id}
                             placeholder="00000000-0"
@@ -269,11 +288,11 @@ export default function DriverForm({
                             type="tel"
                             placeholder="0000-0000"
                             required
-                            pattern="[0-9+() -]{8,20}"
+                            pattern={String.raw`[0-9+\(\) \-]{8,20}`}
                             minLength={8}
                             maxLength={20}
                             error={errors.phone}
-                            hint="La HU-6 requiere este dato; el backend aún permite dejarlo vacío."
+                            hint="Ingresá entre 8 y 15 dígitos. Podés incluir el código de país."
                         />
                     </div>
                 </section>
@@ -289,18 +308,13 @@ export default function DriverForm({
                         <OptionField
                             id="zone_id"
                             label="Zona"
-                            value={managerZone ? String(managerZone.id) : values.zone_id}
-                            options={managerZone ? [managerZone] : []}
+                            value={values.zone_id}
+                            options={[managerZone]}
                             onChange={(value) => update('zone_id', value)}
                             required
-                            locked={!!managerZone}
-                            emptyLabel="Zona del gerente pendiente de recibir por Inertia"
+                            locked
                             error={errors.zone_id}
-                            hint={
-                                managerZone
-                                    ? 'Se usa la zona asignada al gerente y no se puede cambiar.'
-                                    : 'El backend debe enviar la zona del gerente autenticado mediante Inertia.'
-                            }
+                            hint="Se usa la zona asignada al gerente."
                         />
                         <OptionField
                             id="manager_id"
@@ -318,7 +332,11 @@ export default function DriverForm({
                             options={availableVehicles}
                             onChange={(value) => update('vehicle_id', value)}
                             emptyLabel="No hay camiones disponibles"
-                            hint="Solo se mostrarán camiones con estado disponible."
+                            hint={
+                                isEdit
+                                    ? 'Podés conservar el vehículo actual o elegir uno disponible de tu zona.'
+                                    : 'Solo se mostrarán camiones con estado disponible.'
+                            }
                             error={errors.vehicle_id}
                         />
                     </div>
@@ -330,20 +348,45 @@ export default function DriverForm({
                             <h3 id="account-heading" className="text-sm font-semibold">
                                 Cuenta de acceso del transportista
                             </h3>
-                            <p className="text-muted-foreground mt-1 text-xs">Datos preparados para la futura creación de su cuenta.</p>
+                            <p className="text-muted-foreground mt-1 text-xs">Entregá el correo y la clave inicial al transportista en persona.</p>
                         </div>
                         <div className="grid gap-x-6 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
                             <TextField
                                 id="email"
                                 label="Correo electrónico"
                                 value={values.email}
-                                onChange={(value) => update('email', value)}
+                                onChange={(value) => update('email', value.toLowerCase())}
                                 type="email"
                                 required
+                                maxLength={255}
                                 autoComplete="email"
                                 error={errors.email}
                                 placeholder="transportista@ejemplo.com"
-                                hint="Se utilizará para acceder al sistema. La cuenta aún no se crea desde esta pantalla."
+                            />
+                            <TextField
+                                id="password"
+                                label="Clave inicial"
+                                value={values.password}
+                                onChange={(value) => update('password', value)}
+                                type="password"
+                                required
+                                minLength={8}
+                                maxLength={72}
+                                autoComplete="new-password"
+                                error={errors.password}
+                                hint="Usá al menos 8 caracteres con letras y números."
+                            />
+                            <TextField
+                                id="password_confirmation"
+                                label="Confirmar clave inicial"
+                                value={values.password_confirmation}
+                                onChange={(value) => update('password_confirmation', value)}
+                                type="password"
+                                required
+                                minLength={8}
+                                maxLength={72}
+                                autoComplete="new-password"
+                                error={errors.password_confirmation}
                             />
                             <div className="grid content-start gap-2">
                                 <p className="text-sm font-medium">Rol del usuario</p>
@@ -358,24 +401,13 @@ export default function DriverForm({
                     </section>
                 )}
 
-                {notice && (
-                    <div
-                        role="status"
-                        className="rounded-lg border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
-                    >
-                        <p className="font-semibold">Vista previa: no se guardaron cambios.</p>
-                        <p className="mt-1">El backend debe conectar este formulario y proporcionar opciones para zona, gerente y vehículo.</p>
-                    </div>
-                )}
-
                 <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-muted-foreground text-xs">Modo de demostración · sin conexión al backend</p>
-                    <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                    <div className="ml-auto flex flex-col-reverse gap-2 sm:flex-row">
                         <Button type="button" variant="outline" className="h-10 px-5" asChild>
                             <Link href="/transporters">Cancelar</Link>
                         </Button>
-                        <Button type="submit" className="h-10 bg-[#1B6272] px-5 text-white hover:bg-[#164E5B]">
-                            {isEdit ? 'Actualizar transportista' : 'Registrar transportista'}
+                        <Button type="submit" disabled={processing} className="h-10 bg-[#1B6272] px-5 text-white hover:bg-[#164E5B]">
+                            {processing ? 'Guardando…' : isEdit ? 'Actualizar transportista' : 'Registrar transportista'}
                         </Button>
                     </div>
                 </div>

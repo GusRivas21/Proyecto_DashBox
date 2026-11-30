@@ -40,4 +40,9 @@ class User extends Authenticatable
     {
         return $this->hasOne(Company::class, 'id', 'id');
     }
+
+    public function driver(): HasOne
+    {
+        return $this->hasOne(Driver::class, 'id', 'id');
+    }
 }

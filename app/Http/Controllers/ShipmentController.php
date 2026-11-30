@@ -132,7 +132,7 @@ class ShipmentController extends Controller implements HasMiddleware
             $shipment  = $service->findEditable($shipment, $companyId);
 
             return Inertia::render('shipments/edit', [
-                'shipment'   => $shipment->only('id', 'recipient_id', 'size', 'cargo_type'),
+                'shipment'   => $shipment->only('id', 'recipient_id', 'size', 'cargo_type', 'delivery_address'),
                 'recipients' => $service->recipientsForCompany($companyId),
             ]);
 

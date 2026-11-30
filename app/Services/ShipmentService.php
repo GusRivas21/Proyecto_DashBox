@@ -10,6 +10,7 @@ use App\Models\Shipment;
 use DomainException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ShipmentService
@@ -93,14 +94,16 @@ class ShipmentService
         }
     }
 
-    public function findForCompany(int $id, int $companyId): Shipment
+    public function findForCompany(int $id, int $companyId, bool $lock = false): Shipment
     {
-        return Shipment::where('company_id', $companyId)->findOrFail($id);
+        return Shipment::where('company_id', $companyId)
+            ->when($lock, fn ($query) => $query->lockForUpdate())
+            ->findOrFail($id);
     }
 
-    public function findEditable(int $id, int $companyId): Shipment
+    public function findEditable(int $id, int $companyId, bool $lock = false): Shipment
     {
-        $shipment = $this->findForCompany($id, $companyId);
+        $shipment = $this->findForCompany($id, $companyId, $lock);
 
         if ($shipment->status !== 'registered') {
             throw new DomainException('Solo se pueden modificar envíos en estado pendiente.');
@@ -131,15 +134,22 @@ class ShipmentService
 
     public function update(int $id, int $companyId, array $data): Shipment
     {
-        $shipment = $this->findEditable($id, $companyId);
-        $shipment->update($data);
+        return DB::transaction(function () use ($id, $companyId, $data) {
+            $shipment = $this->findEditable($id, $companyId, lock: true);
+            if ((int) $data['recipient_id'] !== $shipment->recipient_id) {
+                $shipment->delivery_address = null;
+            }
+            $shipment->update($data);
 
-        return $shipment;
+            return $shipment;
+        }, 3);
     }
 
     public function cancel(int $id, int $companyId): void
     {
-        $shipment = $this->findEditable($id, $companyId);
-        $shipment->update(['status' => 'cancelled']);
+        DB::transaction(function () use ($id, $companyId) {
+            $shipment = $this->findEditable($id, $companyId, lock: true);
+            $shipment->update(['status' => 'cancelled']);
+        }, 3);
     }
 }

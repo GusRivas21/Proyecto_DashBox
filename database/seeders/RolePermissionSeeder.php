@@ -118,6 +118,7 @@ class RolePermissionSeeder extends Seeder
             'managers.delete',
             'reports.view',
             'emergency.view',
+            'emergency.edit',
             'audit.view',
             'contracts.view',
             'contracts.create'
@@ -144,6 +145,8 @@ class RolePermissionSeeder extends Seeder
             'shipments.update_status',
             'shipments.return',
 
+            'emergency.view',
+            'emergency.edit',
             'reports.view',
             'reports.generate',
         ]);

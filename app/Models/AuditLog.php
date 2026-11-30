@@ -14,12 +14,14 @@ class AuditLog extends Model
         'user_id',
         'logged_at',
         'change_description',
+        'changes',
     ];
 
     protected function casts(): array
     {
         return [
             'logged_at' => 'datetime',
+            'changes' => 'array',
         ];
     }
 

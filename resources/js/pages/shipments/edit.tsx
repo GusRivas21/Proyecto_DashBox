@@ -23,6 +23,7 @@ type Shipment = {
     recipient_id: number;
     size: string;
     cargo_type: string;
+    delivery_address: string | null;
 };
 
 type ShipmentForm = {
@@ -59,6 +60,10 @@ export default function EditShipment({
     });
 
     const selectedRecipient = recipients.find((r) => String(r.id) === data.recipient_id);
+    const deliveryRecipient =
+        selectedRecipient && selectedRecipient.id === shipment.recipient_id && shipment.delivery_address !== null
+            ? { ...selectedRecipient, address: shipment.delivery_address }
+            : selectedRecipient;
     const selectedSize = sizes.find((s) => s.value === data.size);
     const selectedCargo = cargoTypes.find((c) => c.value === data.cargo_type);
 
@@ -201,7 +206,7 @@ export default function EditShipment({
                     </form>
 
                     <ShipmentSummary
-                        recipient={selectedRecipient}
+                        recipient={deliveryRecipient}
                         size={selectedSize}
                         cargo={selectedCargo}
                     />

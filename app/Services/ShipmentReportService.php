@@ -27,15 +27,6 @@ class ShipmentReportService
 
     public const SHIPMENTS = 'shipments';
 
-    private const STATUS_LABELS = [
-        'registered' => 'Pendiente',
-        'assigned' => 'Asignado',
-        'in_transit' => 'En camino',
-        'delivered' => 'Entregado',
-        'returned' => 'Devuelto',
-        'cancelled' => 'Cancelado',
-    ];
-
     private const EXCEL_COLUMNS = [
         'code' => ['Envío', 16],
         'company' => ['Empresa', 27],
@@ -109,7 +100,7 @@ class ShipmentReportService
             'driver' => $shipment->first_name === null ? null : trim($shipment->first_name.' '.$shipment->last_name),
             'zone' => $shipment->district === null ? null : $shipment->district.', '.$shipment->department,
             'status' => $shipment->status,
-            'status_label' => self::STATUS_LABELS[$shipment->status] ?? $shipment->status,
+            'status_label' => Shipment::STATUS_LABELS[$shipment->status] ?? $shipment->status,
             'registered_on' => $shipment->created_at?->toDateString(),
             'delivered_on' => $shipment->status === 'delivered' ? $shipment->delivery_date?->toDateString() : null,
         ];

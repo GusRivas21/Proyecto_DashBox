@@ -64,7 +64,7 @@ class PendingShipmentController extends Controller implements HasMiddleware
                 'company'    => $s->company?->name,
                 'recipient'  => $s->recipient?->name,
                 'district'   => $s->company?->zone?->district,
-                'address'    => $s->recipient?->address,
+                'address'    => $s->deliveryAddress(),
                 'size'       => $s->size,
                 'cargo_type' => $s->cargo_type,
             ],

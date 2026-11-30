@@ -12,6 +12,7 @@ use App\Http\Controllers\ShipmentReportController;
 use App\Http\Controllers\ShipmentReturnController;
 use App\Http\Controllers\EmergencyShipmentController;
 use Spatie\Permission\Middleware\RoleMiddleware;
+use App\Http\Controllers\AssignedShipmentController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
@@ -61,6 +62,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('shipments', [ShipmentController::class, 'index'])
         ->middleware('can:shipments.view')
         ->name('shipments.index');
+
+    // Envíos asignados al transportista
+    Route::get('assigned-shipments', [AssignedShipmentController::class, 'index'])
+        ->name('assigned-shipments.index');
 
     // Rutas de vista previa de HU-6.
     Route::get('transporters', function () {

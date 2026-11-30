@@ -104,11 +104,17 @@ const mainNavItems: SidebarNavItem[] = [
         icon: UserCheck,
         permission: 'transporters.view',
     },
-    {
+    { 
         title: 'Envíos pendientes',
         url: '/unassigned-shipments',
         icon: PackageSearch,
         permission: 'unassignedShipments.view',
+    },
+    {
+        title: 'Mis envios pendientes',
+        url: '/assigned-shipments',
+        icon: PackageSearch,
+        permission: 'assignedShipments.view',
     },
     {
         title: 'Devoluciones',

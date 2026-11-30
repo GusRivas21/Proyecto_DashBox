@@ -69,6 +69,7 @@ class RolePermissionSeeder extends Seeder
 
             // Shipments
             'unassignedShipments.view',
+            'assignedShipments.view',
             'shipments.view',
             'shipments.create',
             'shipments.edit',
@@ -175,7 +176,7 @@ class RolePermissionSeeder extends Seeder
 
         $transporter->syncPermissions([
             'dashboard.view',
-            'shipments.view',
+            'assignedShipments.view',
             'shipments.update_status',
             'deliveries.view',
             'deliveries.create'

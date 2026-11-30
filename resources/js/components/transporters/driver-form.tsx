@@ -3,6 +3,7 @@ import { Save } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,6 +27,7 @@ export type DriverFormValues = {
     zone_id: string;
     manager_id: string;
     vehicle_id: string;
+    email: string;
 };
 
 const emptyValues: DriverFormValues = {
@@ -37,6 +39,7 @@ const emptyValues: DriverFormValues = {
     zone_id: '',
     manager_id: '',
     vehicle_id: '',
+    email: '',
 };
 
 const selectClass =
@@ -55,6 +58,7 @@ function TextField({
     minLength,
     maxLength,
     error,
+    autoComplete = 'off',
 }: {
     id: keyof DriverFormValues;
     label: string;
@@ -68,6 +72,7 @@ function TextField({
     minLength?: number;
     maxLength?: number;
     error?: string;
+    autoComplete?: string;
 }) {
     return (
         <div className="grid content-start gap-2">
@@ -90,7 +95,7 @@ function TextField({
                 minLength={minLength}
                 maxLength={maxLength}
                 aria-invalid={!!error}
-                autoComplete="off"
+                autoComplete={autoComplete}
                 className="h-11"
             />
             <InputError message={error} />
@@ -341,6 +346,40 @@ export default function DriverForm({
                         />
                     </div>
                 </section>
+
+                {!isEdit && (
+                    <section aria-labelledby="account-heading">
+                        <div className="mb-5 border-b pb-3">
+                            <h3 id="account-heading" className="text-sm font-semibold">
+                                Cuenta de acceso del transportista
+                            </h3>
+                            <p className="text-muted-foreground mt-1 text-xs">Datos preparados para la futura creación de su cuenta.</p>
+                        </div>
+                        <div className="grid gap-x-6 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
+                            <TextField
+                                id="email"
+                                label="Correo electrónico"
+                                value={values.email}
+                                onChange={(value) => update('email', value)}
+                                type="email"
+                                required
+                                autoComplete="email"
+                                error={errors.email}
+                                placeholder="transportista@ejemplo.com"
+                                hint="Se utilizará para acceder al sistema. La cuenta aún no se crea desde esta pantalla."
+                            />
+                            <div className="grid content-start gap-2">
+                                <p className="text-sm font-medium">Rol del usuario</p>
+                                <div className="bg-muted/40 flex h-11 items-center rounded-md border px-3">
+                                    <Badge variant="secondary">transporter</Badge>
+                                </div>
+                                <p className="text-muted-foreground text-xs leading-relaxed">
+                                    Se asignará automáticamente. No se puede cambiar desde este formulario.
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+                )}
 
                 {notice && (
                     <div

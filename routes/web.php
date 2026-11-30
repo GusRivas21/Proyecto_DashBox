@@ -49,6 +49,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('reports/export', [ShipmentReportController::class, 'export'])
             ->middleware('can:reports.generate')->name('reports.export');
     });
+    Route::get('shipments', [ShipmentController::class, 'index'])
+        ->middleware('can:shipments.view')
+        ->name('shipments.index');
 });
 
 require __DIR__.'/settings.php';

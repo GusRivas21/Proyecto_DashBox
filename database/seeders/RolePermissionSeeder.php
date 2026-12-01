@@ -68,6 +68,7 @@ class RolePermissionSeeder extends Seeder
             'recipients.create',
             'recipients.edit',
             'recipients.delete',
+            'recipients.activate',
 
             // Shipments
             'unassignedShipments.view',
@@ -169,6 +170,7 @@ class RolePermissionSeeder extends Seeder
             'recipients.create',
             'recipients.edit',
             'recipients.delete',
+            'recipients.activate',
 
             'shipments.view',
             'shipments.create',

@@ -32,6 +32,8 @@ Route::middleware(['auth'])->group(function () {
     ->name('managers.activate');
     Route::resource('contracts', ContractController::class);
     Route::resource('recipients', RecipientController::class);
+    Route::patch('recipients/{recipient}/activate', [RecipientController::class, 'activate'])
+    ->name('recipients.activate');
     Route::resource('shipments', ShipmentController::class);
 
     // Emergencias

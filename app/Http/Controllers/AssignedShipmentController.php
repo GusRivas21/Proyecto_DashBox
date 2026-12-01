@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Services\AssignedShipmentService;
 use DomainException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -16,6 +15,7 @@ class AssignedShipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:assignedShipments.view', only: ['index']),
+            new Middleware('role:transporter', only: ['update']),
             new Middleware('can:shipments.update_status', only: ['update']),
         ];
     }
@@ -50,26 +50,27 @@ class AssignedShipmentController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function update(Request $request, int $shipment, AssignedShipmentService $service)
+    public function update(Request $request, AssignedShipmentService $service)
     {
+        $validated = $request->validate([
+            'shipment_ids' => ['required', 'array', 'min:1'],
+            'shipment_ids.*' => ['required', 'integer', 'distinct'],
+        ]);
+
         try {
-            $service->start($shipment, $request->user()->id);
+            $shipments = $service->startMany($validated['shipment_ids'], $request->user()->id);
+            $count = $shipments->count();
+            $message = $count === 1
+                ? 'El envío ahora figura como En camino.'
+                : "{$count} envíos ahora figuran como En camino.";
 
-            return back()->with('success', 'El envío salió a entrega y ahora figura como En camino.');
-
-        } catch (ModelNotFoundException $e) {
-
-            abort(404);
-
+            return back()->with('success', $message);
         } catch (DomainException $e) {
-
             return back()->with('error', $e->getMessage());
-
         } catch (\Exception $e) {
-
             report($e);
 
-            return back()->with('error', 'No se pudo actualizar el envío. Inténtalo nuevamente.');
+            return back()->with('error', 'No se pudieron actualizar los envíos. Inténtalo nuevamente.');
         }
     }
 }

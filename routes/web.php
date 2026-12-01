@@ -69,6 +69,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('assigned-shipments', [AssignedShipmentController::class, 'index'])
         ->middleware('can:assignedShipments.view')
         ->name('assigned-shipments.index');
+    Route::patch('assigned-shipments', [AssignedShipmentController::class, 'update'])
+        ->middleware('can:shipments.update_status')
+        ->name('assigned-shipments.update-status');
 
     // Conductores
     Route::resource('transporters', TransporterController::class)

@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
+use App\Models\Driver;
 use App\Models\Shipment;
 use DomainException;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class AssignedShipmentService
@@ -45,19 +48,45 @@ class AssignedShipmentService
      */
     public function start(int $shipmentId, int $driverId): Shipment
     {
-        return DB::transaction(function () use ($shipmentId, $driverId) {
-            $shipment = Shipment::query()
-                ->where('driver_id', $driverId)
-                ->lockForUpdate()
-                ->findOrFail($shipmentId);
+        return $this->startMany([$shipmentId], $driverId)->first();
+    }
 
-            if ($shipment->status !== 'assigned') {
-                throw new DomainException('Solo puedes salir a entregar un envío que esté en estado asignado.');
+    public function startMany(array $shipmentIds, int $driverId): Collection
+    {
+        return DB::transaction(function () use ($shipmentIds, $driverId) {
+            if (! Driver::query()->whereKey($driverId)->exists()) {
+                throw new DomainException('No se encontró un perfil de transportista activo para tu cuenta.');
             }
 
-            $shipment->update(['status' => 'in_transit']);
+            $shipments = Shipment::query()
+                ->where('driver_id', $driverId)
+                ->whereIn('id', $shipmentIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-            return $shipment;
+            if ($shipments->count() !== count($shipmentIds)) {
+                throw new DomainException('Uno o más envíos no están asignados a tu cuenta.');
+            }
+
+            if ($shipments->contains(fn (Shipment $shipment) => $shipment->status !== 'assigned')) {
+                throw new DomainException('Todos los envíos seleccionados deben estar en estado Asignado.');
+            }
+
+            $loggedAt = now();
+
+            foreach ($shipments as $shipment) {
+                $shipment->update(['status' => 'in_transit']);
+
+                AuditLog::create([
+                    'shipment_id' => $shipment->id,
+                    'user_id' => $driverId,
+                    'logged_at' => $loggedAt,
+                    'change_description' => 'El transportista marcó el envío como En camino.',
+                ]);
+            }
+
+            return $shipments;
         });
     }
 }

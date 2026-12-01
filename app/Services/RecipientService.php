@@ -15,14 +15,14 @@ class RecipientService
         return Recipient::query()
             ->where('company_id', $companyId)
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('address', 'like', "%{$search}%")
-                    ->orWhere('contact', 'like', "%{$search}%");
+                $query->where('name', 'ilike', "%{$search}%")
+                    ->orWhere('address', 'ilike', "%{$search}%")
+                    ->orWhere('contact', 'ilike', "%{$search}%");
             }))
             ->orderBy('name')
             ->paginate(10);
     }
-
+    
     public function findForCompany(int $id, int $companyId): Recipient
     {
         return Recipient::where('company_id', $companyId)->findOrFail($id);

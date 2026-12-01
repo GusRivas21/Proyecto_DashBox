@@ -14,6 +14,7 @@ return new class extends Migration
             $table->string('name', 100);
             $table->string('address', 255);
             $table->string('contact', 100)->nullable();
+            $table->softDeletes();
             $table->timestamps();
         });
     }

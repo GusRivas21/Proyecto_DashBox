@@ -19,7 +19,9 @@ class UpdateShipmentRequest extends FormRequest
             'recipient_id' => [
                 'required',
                 'integer',
-                Rule::exists('recipients', 'id')->where('company_id', $this->user()->id),
+                Rule::exists('recipients', 'id')
+                    ->where('company_id', $this->user()->id)
+                    ->whereNull('deleted_at'),
             ],
             'size'       => ['required', Rule::in(Shipment::SIZES)],
             'cargo_type' => ['required', Rule::in(Shipment::CARGO_TYPES)],

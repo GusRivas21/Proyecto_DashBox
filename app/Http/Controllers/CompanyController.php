@@ -21,6 +21,7 @@ class CompanyController extends Controller implements HasMiddleware
         return [
             new Middleware('can:companies.view', only: ['index']),
             new Middleware('can:companies.create', only: ['create', 'store']),
+            new Middleware('can:companies.deactivate', only: ['destroy']),
         ];
     }
 

@@ -2,12 +2,10 @@
 
 namespace App\Services;
 
-use App\Events\CompanyRegistered;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class CompanyService

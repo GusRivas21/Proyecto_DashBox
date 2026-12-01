@@ -3,13 +3,15 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\Driver;
 use App\Models\Manager;
 use App\Models\Shipment;
-use Illuminate\Pagination\LengthAwarePaginator;
-use App\Models\Driver;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+
 class PendingShipmentService
 {
     public function paginate(int $managerId, array $filters): LengthAwarePaginator
@@ -18,19 +20,15 @@ class PendingShipmentService
         $companyId = $filters['company'] ?? 'all';
         $digits    = preg_replace('/\D/', '', $search);
 
-        return Shipment::query()
+        return $this->pendingInZone($this->zoneId($managerId))
             ->with([
                 'company' => fn ($query) => $query->withTrashed()->with('zone'),
                 'recipient',
             ])
-            ->where('manager_id', $managerId)
-            ->where('status', 'registered')
-            ->whereNull('driver_id')
             ->when($companyId !== 'all', fn ($query) => $query->where('company_id', (int) $companyId))
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search, $digits) {
                 $query->whereHas('recipient', fn ($q) => $q->where('name', 'ilike', "%{$search}%"));
 
-            
                 if ($digits !== '' && strlen($digits) <= 9) {
                     $query->orWhere('id', (int) $digits);
                 }
@@ -55,18 +53,15 @@ class PendingShipmentService
     }
 
     /**
-     * Envío que el gerente puede asignar: suyo y aún pendiente.
+     * Envío que el gerente puede asignar: de su zona y aún pendiente.
      */
     public function findForAssignment(int $managerId, int $shipmentId): ?Shipment
     {
-        return Shipment::query()
+        return $this->pendingInZone($this->zoneId($managerId))
             ->with([
                 'company' => fn ($query) => $query->withTrashed()->with('zone'),
                 'recipient',
             ])
-            ->where('manager_id', $managerId)
-            ->where('status', 'registered')
-            ->whereNull('driver_id')
             ->find($shipmentId);
     }
 
@@ -93,43 +88,25 @@ class PendingShipmentService
      */
     public function assign(int $managerId, int $shipmentId, int $driverId): Shipment
     {
-        return DB::transaction(function () use ($managerId, $shipmentId, $driverId) {
-            $fail = fn (string $message) => throw ValidationException::withMessages(['driver_id' => $message]);
+        $zoneId = $this->zoneId($managerId);
 
-            $shipment = Shipment::query()
-                ->with(['company' => fn ($query) => $query->withTrashed()])
-                ->where('manager_id', $managerId)
+        return DB::transaction(function () use ($zoneId, $shipmentId, $driverId) {
+            // La consulta ya exige: de mi zona + estado registrado + sin conductor.
+            $shipment = $this->pendingInZone($zoneId)->lockForUpdate()->find($shipmentId);
+
+            throw_unless($shipment, $this->invalid('El envío ya no está pendiente en tu zona.'));
+
+            $driver = Driver::query()
+                ->where('zone_id', $zoneId)
                 ->lockForUpdate()
-                ->find($shipmentId);
+                ->find($driverId);
 
-            if (! $shipment) {
-                $fail('El envío no existe o no corresponde a tu gestión.');
-            }
+            throw_unless($driver, $this->invalid('El transportista no existe o no pertenece a la zona del envío.'));
 
-            if ($shipment->status !== 'registered' || $shipment->driver_id !== null) {
-                $fail('El envío ya no está pendiente: otra asignación lo modificó.');
-            }
-
-            $manager    = Manager::findOrFail($managerId);
-            $shipmentZone = (int) $shipment->company?->zone_id;
-
-            if ($shipmentZone === 0 || $shipmentZone !== (int) $manager->zone_id) {
-                $fail('El envío ya no pertenece a tu zona.');
-            }
-
-            $driver = Driver::query()->whereKey($driverId)->lockForUpdate()->first();
-
-            if (! $driver) {
-                $fail('El transportista seleccionado ya no existe.');
-            }
-
-            if ((int) $driver->zone_id !== $shipmentZone) {
-                $fail('El transportista no pertenece a la misma zona del envío.');
-            }
-
-            if (! Driver::query()->whereKey($driverId)->available()->exists()) {
-                $fail('El transportista ya no está disponible.');
-            }
+            throw_unless(
+                Driver::query()->whereKey($driverId)->available()->exists(),
+                $this->invalid('El transportista ya no está disponible.'),
+            );
 
             $shipment->update([
                 'driver_id' => $driver->id,
@@ -138,5 +115,33 @@ class PendingShipmentService
 
             return $shipment;
         });
+    }
+
+    /**
+     * Envíos pendientes de asignación en una zona (según la zona de la empresa).
+     */
+    private function pendingInZone(int $zoneId): Builder
+    {
+        return Shipment::query()
+            ->whereHas('company', fn ($q) => $q->withTrashed()->where('zone_id', $zoneId))
+            ->where('status', 'registered')
+            ->whereNull('driver_id');
+    }
+
+    /**
+     * Zona del gerente; falla con 403 si no tiene perfil activo o zona asignada.
+     */
+    private function zoneId(int $managerId): int
+    {
+        $zoneId = Manager::whereKey($managerId)->value('zone_id');
+
+        abort_if($zoneId === null, 403, 'Tu cuenta necesita un perfil de gerente activo con una zona asignada.');
+
+        return (int) $zoneId;
+    }
+
+    private function invalid(string $message): ValidationException
+    {
+        return ValidationException::withMessages(['driver_id' => $message]);
     }
 }

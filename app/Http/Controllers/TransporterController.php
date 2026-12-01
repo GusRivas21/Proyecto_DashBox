@@ -99,6 +99,8 @@ class TransporterController extends Controller
 
     public function update(UpdateDriverRequest $request, Driver $driver, TransporterService $service): RedirectResponse
     {
+        abort_unless($driver->zone_id === $this->manager($request)->zone_id, 403);
+        
         $service->update($driver, $request->user()->getKey(), $request->validated());
 
         return to_route('transporters.index')->with('success', 'Transportista actualizado.');

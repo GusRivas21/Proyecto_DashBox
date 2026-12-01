@@ -1,35 +1,64 @@
-
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Eye, Pencil, Trash2, X } from 'lucide-react';
+import { Eye, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
+
+type Action = 'delete' | 'activate';
 
 export default function RowActions({
     viewHref,
     editHref,
     deleteHref,
+    activateHref,
     confirmTitle = '¿Confirmar eliminación?',
     confirmMessage = '¿Estás seguro de que deseas eliminar este registro?',
     confirmButtonText = 'Confirmar',
+    activateTitle = '¿Confirmar activación?',
+    activateMessage = '¿Estás seguro de que deseas activar este registro?',
+    activateButtonText = 'Activar',
 }: {
     viewHref?: string;
     editHref?: string;
     deleteHref?: string;
+    activateHref?: string;
     confirmTitle?: string;
     confirmMessage?: string;
     confirmButtonText?: string;
+    activateTitle?: string;
+    activateMessage?: string;
+    activateButtonText?: string;
 }) {
-    const [isOpen, setIsOpen] = useState(false);
+    const [action, setAction] = useState<Action | null>(null);
     const [processing, setProcessing] = useState(false);
 
-    const handleDelete = () => {
-        if (!deleteHref || processing) return;
+    const isOpen = action !== null;
+    const isActivate = action === 'activate';
 
-        router.delete(deleteHref, {
+    const title = isActivate ? activateTitle : confirmTitle;
+    const message = isActivate ? activateMessage : confirmMessage;
+    const buttonText = isActivate ? activateButtonText : confirmButtonText;
+
+    const close = () => {
+        if (!processing) setAction(null);
+    };
+
+    const handleConfirm = () => {
+        if (processing || !action) return;
+
+        const href = isActivate ? activateHref : deleteHref;
+        if (!href) return;
+
+        const options = {
             preserveScroll: true,
             onStart: () => setProcessing(true),
-            onSuccess: () => setIsOpen(false),
+            onSuccess: () => setAction(null),
             onFinish: () => setProcessing(false),
-        });
+        };
+
+        if (isActivate) {
+            router.patch(href, {}, options);
+        } else {
+            router.delete(href, options);
+        }
     };
 
     return (
@@ -63,9 +92,21 @@ export default function RowActions({
                         className="icon-action-danger"
                         title="Dar de baja"
                         aria-label="Dar de baja"
-                        onClick={() => setIsOpen(true)}
+                        onClick={() => setAction('delete')}
                     >
                         <Trash2 className="h-4 w-4" />
+                    </button>
+                )}
+
+                {activateHref && (
+                    <button
+                        type="button"
+                        className="icon-action"
+                        title="Activar"
+                        aria-label="Activar"
+                        onClick={() => setAction('activate')}
+                    >
+                        <RotateCcw className="h-4 w-4" />
                     </button>
                 )}
             </div>
@@ -74,9 +115,7 @@ export default function RowActions({
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
                     onMouseDown={(e) => {
-                        if (e.target === e.currentTarget && !processing) {
-                            setIsOpen(false);
-                        }
+                        if (e.target === e.currentTarget) close();
                     }}
                 >
                     <div
@@ -92,12 +131,12 @@ export default function RowActions({
                                 id="confirm-title"
                                 className="text-base font-semibold"
                             >
-                                {confirmTitle}
+                                {title}
                             </h2>
 
                             <button
                                 type="button"
-                                onClick={() => setIsOpen(false)}
+                                onClick={close}
                                 disabled={processing}
                                 className="text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
                                 aria-label="Cerrar"
@@ -111,7 +150,7 @@ export default function RowActions({
                             id="confirm-description"
                             className="mt-3 text-sm leading-relaxed text-muted-foreground"
                         >
-                            {confirmMessage}
+                            {message}
                         </p>
 
                         {/* Botones */}
@@ -119,7 +158,7 @@ export default function RowActions({
                             <button
                                 type="button"
                                 disabled={processing}
-                                onClick={() => setIsOpen(false)}
+                                onClick={close}
                                 className="h-9 rounded-md border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
                             >
                                 Cancelar
@@ -128,10 +167,14 @@ export default function RowActions({
                             <button
                                 type="button"
                                 disabled={processing}
-                                onClick={handleDelete}
-                                className="h-9 rounded-md bg-red-600 px-3 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                onClick={handleConfirm}
+                                className={`h-9 rounded-md px-3 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                                    isActivate
+                                        ? 'bg-brand hover:bg-brand-dark'
+                                        : 'bg-red-600 hover:bg-red-700'
+                                }`}
                             >
-                                {processing ? 'Procesando...' : confirmButtonText}
+                                {processing ? 'Procesando...' : buttonText}
                             </button>
                         </div>
                     </div>

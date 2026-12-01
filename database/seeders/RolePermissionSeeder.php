@@ -38,12 +38,14 @@ class RolePermissionSeeder extends Seeder
             'managers.create',
             'managers.edit',
             'managers.delete',
+            'managers.activate',
 
             // Companies
             'companies.view',
             'companies.create',
             'companies.edit',
             'companies.deactivate',
+            'companies.activate',
 
             //Contracts
             'contracts.view',
@@ -114,10 +116,12 @@ class RolePermissionSeeder extends Seeder
             'companies.create',
             'companies.edit',
             'companies.deactivate',
+            'companies.activate',
             'managers.view',
             'managers.create',
             'managers.edit',
             'managers.delete',
+            'managers.activate',
             'reports.view',
             'emergency.view',
             'emergency.edit',

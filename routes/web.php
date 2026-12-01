@@ -25,7 +25,11 @@ Route::middleware(['auth'])->group(function () {
 
     // Los permisos de estos resources van en cada controller (HasMiddleware)
     Route::resource('companies', CompanyController::class);
+    Route::patch('companies/{company}/activate', [CompanyController::class, 'activate'])
+    ->name('companies.activate');
     Route::resource('managers', ManagerController::class);
+    Route::patch('managers/{manager}/activate', [ManagerController::class, 'activate'])
+    ->name('managers.activate');
     Route::resource('contracts', ContractController::class);
     Route::resource('recipients', RecipientController::class);
     Route::resource('shipments', ShipmentController::class);

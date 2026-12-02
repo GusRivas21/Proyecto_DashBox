@@ -88,9 +88,9 @@ const mainNavItems: SidebarNavItem[] = [
     },
     {
         title: 'Auditoría',
-        url: '/audit',
-        icon: ClipboardCheck,
-        permission: 'audit.view',
+        url: '/audit-logs',
+        icon:ClipboardCheck,
+        permission: 'audit-logs.view',
     },
     {
         title: 'Vehículos',

@@ -97,7 +97,7 @@ class RolePermissionSeeder extends Seeder
             'emergency.edit',
 
             // Audit
-            'audit.view',
+            'audit-logs.view',
         ];
 
         foreach ($permissions as $permission) {
@@ -129,7 +129,7 @@ class RolePermissionSeeder extends Seeder
             'reports.view',
             'emergency.view',
             'emergency.edit',
-            'audit.view',
+            'audit-logs.view',
             'contracts.view',
             'contracts.create',
             'contracts.update',

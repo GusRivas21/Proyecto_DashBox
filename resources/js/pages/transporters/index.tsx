@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { CheckCircle2, CircleUserRound, Pencil, Search, Truck, UserRoundX, Users, X, type LucideIcon } from 'lucide-react';
+import { CircleUserRound, Pencil, Search, Truck, UserRoundX, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import PageHeader from '@/components/page-header';
@@ -65,10 +65,7 @@ export default function TransportersIndex({ transporters, canCreate }: { transpo
             <ManagerOnly>
                 <Head title="Transportistas" />
                 <div className="flex flex-col gap-6 p-6 lg:p-8">
-                    <PageHeader
-                        title="Transportistas"
-                        description="Consulta y administra los transportistas disponibles para las operaciones de tu zona."
-                    >
+                    <PageHeader eyebrow="Mi zona" title="Transportistas" description="Consultá y editá los transportistas de tu zona.">
                         {canCreate && (
                             <Link
                                 href="/transporters/create"
@@ -78,13 +75,6 @@ export default function TransportersIndex({ transporters, canCreate }: { transpo
                             </Link>
                         )}
                     </PageHeader>
-
-                    <div className="flex flex-col gap-3 rounded-lg border border-sky-200 bg-sky-50/80 px-4 py-3 text-sm sm:flex-row sm:items-start dark:border-sky-900 dark:bg-sky-950/30">
-                        <span className="mt-0.5 shrink-0 rounded-full bg-sky-100 px-2.5 py-1 text-[10px] font-bold tracking-wider text-sky-800 uppercase dark:bg-sky-900 dark:text-sky-100">
-                            Vista previa
-                        </span>
-                        <p className="leading-relaxed text-sky-950 dark:text-sky-100">La baja está en modo de demostración.</p>
-                    </div>
 
                     {flash?.success && (
                         <p
@@ -112,18 +102,14 @@ export default function TransportersIndex({ transporters, canCreate }: { transpo
                         </div>
                     )}
 
-                    <section aria-label="Resumen de transportistas" className="grid gap-4 sm:grid-cols-3">
-                        <SummaryCard icon={Users} label="Transportistas" value={transporters.length} tone="brand" />
-                        <SummaryCard icon={CheckCircle2} label="Activos" value={activeCount} tone="green" />
-                        <SummaryCard icon={UserRoundX} label="Inactivos" value={inactiveCount} tone="muted" />
-                    </section>
-
-                    <section className="bg-card rounded-xl border shadow-sm shadow-black/[0.02]">
-                        <div className="flex flex-col gap-4 border-b px-5 py-5 sm:px-6 lg:flex-row lg:items-end lg:justify-between">
+                    <section className="bg-card min-w-0 rounded-xl border" aria-labelledby="transporter-directory">
+                        <div className="flex flex-col gap-4 border-b px-5 py-4 sm:px-6 lg:flex-row lg:items-end lg:justify-between">
                             <div>
-                                <h2 className="text-base font-semibold">Directorio de transportistas</h2>
+                                <h2 id="transporter-directory" className="text-base font-semibold">
+                                    Directorio
+                                </h2>
                                 <p className="text-muted-foreground mt-1 text-sm">
-                                    {filtered.length} {filtered.length === 1 ? 'resultado' : 'resultados'}
+                                    {activeCount} activos · {inactiveCount} inactivos
                                 </p>
                             </div>
                             <div className="grid gap-3 sm:grid-cols-[minmax(16rem,1fr)_12rem]">
@@ -153,7 +139,7 @@ export default function TransportersIndex({ transporters, canCreate }: { transpo
                                         id="transporter-status"
                                         value={status}
                                         onChange={(event) => setStatus(event.target.value as StatusFilter)}
-                                        className="filter-select bg-background h-10"
+                                        className="filter-select bg-background h-10 dark:[color-scheme:dark]"
                                     >
                                         <option value="all">Todos</option>
                                         <option value="active">Activos</option>
@@ -164,7 +150,7 @@ export default function TransportersIndex({ transporters, canCreate }: { transpo
                         </div>
 
                         <div className="overflow-x-auto">
-                            <table className="data-table min-w-[1050px]">
+                            <table className="data-table min-w-[54rem]">
                                 <thead>
                                     <tr>
                                         <th>Transportista</th>
@@ -190,11 +176,9 @@ export default function TransportersIndex({ transporters, canCreate }: { transpo
                                                             ? 'Aún no hay transportistas registrados.'
                                                             : 'No encontramos coincidencias.'}
                                                     </span>
-                                                    <span className="text-xs">
-                                                        {transporters.length === 0
-                                                            ? 'Cuando el backend esté conectado, aquí aparecerán los transportistas de tu zona.'
-                                                            : 'Prueba con otro término o cambia el filtro de estado.'}
-                                                    </span>
+                                                    {transporters.length > 0 && (
+                                                        <span className="text-xs">Probá otro término o cambiá el filtro de estado.</span>
+                                                    )}
                                                 </div>
                                             </td>
                                         </tr>
@@ -208,7 +192,6 @@ export default function TransportersIndex({ transporters, canCreate }: { transpo
                                                     <div className="font-semibold">
                                                         {transporter.first_name} {transporter.last_name}
                                                     </div>
-                                                    <div className="text-muted-foreground mt-0.5 text-xs">ID · {transporter.id}</div>
                                                 </td>
                                                 <td>
                                                     <div>{transporter.national_id}</div>
@@ -240,8 +223,8 @@ export default function TransportersIndex({ transporters, canCreate }: { transpo
                                                             <button
                                                                 type="button"
                                                                 className="icon-action-danger"
-                                                                title="Dar de baja"
-                                                                aria-label={`Dar de baja a ${transporter.first_name} ${transporter.last_name}`}
+                                                                title="Vista previa de baja"
+                                                                aria-label={`Vista previa de baja de ${transporter.first_name} ${transporter.last_name}`}
                                                                 onClick={() => setSelected(transporter)}
                                                             >
                                                                 <UserRoundX className="h-4 w-4" />
@@ -255,6 +238,11 @@ export default function TransportersIndex({ transporters, canCreate }: { transpo
                                 </tbody>
                             </table>
                         </div>
+                        {(search.trim() || status !== 'all') && (
+                            <p role="status" className="text-muted-foreground border-t px-5 py-3 text-sm">
+                                {filtered.length} {filtered.length === 1 ? 'resultado' : 'resultados'}
+                            </p>
+                        )}
                     </section>
                 </div>
 
@@ -336,25 +324,5 @@ function StatusPill({ active }: { active: boolean }) {
             <span className={active ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'bg-muted-foreground/60 h-1.5 w-1.5 rounded-full'} />
             {active ? 'Activo' : 'Inactivo'}
         </span>
-    );
-}
-
-function SummaryCard({ icon: Icon, label, value, tone }: { icon: LucideIcon; label: string; value: number; tone: 'brand' | 'green' | 'muted' }) {
-    const tones = {
-        brand: 'bg-brand/10 text-brand dark:text-brand-light',
-        green: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-        muted: 'bg-muted text-muted-foreground',
-    };
-
-    return (
-        <div className="bg-card flex items-center gap-4 rounded-xl border p-4 shadow-sm shadow-black/[0.02] sm:p-5">
-            <div className={`rounded-xl p-3 ${tones[tone]}`}>
-                <Icon className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-                <p className="text-2xl font-bold tracking-tight">{value}</p>
-                <p className="text-muted-foreground mt-0.5 text-xs">{label}</p>
-            </div>
-        </div>
     );
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreDeliverRequest;
+use App\Http\Requests\StoreReturnRequest;
 use App\Services\AssignedShipmentService;
 use DomainException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -18,8 +19,8 @@ class AssignedShipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:assignedShipments.view', only: ['index']),
-            new Middleware('can:shipments.update_status', only: ['update', 'createDelivery', 'deliver']),
-            new Middleware('role:transporter', only: ['deliveries', 'delivery', 'proof', 'createDelivery', 'deliver']),
+            new Middleware('can:shipments.request_return', only: ['createReturn', 'storeReturn']),
+            new Middleware('role:transporter', only: ['update', 'deliveries', 'delivery', 'proof', 'createDelivery', 'deliver', 'createReturn', 'storeReturn']),
             new Middleware('can:deliveries.view', only: ['deliveries', 'delivery', 'proof']),
         ];
     }
@@ -37,16 +38,17 @@ class AssignedShipmentController extends Controller implements HasMiddleware
         $shipments = $service->paginate($request->user()->id, $filters)
             ->withQueryString()
             ->through(fn ($s) => [
-                'id'           => $s->id,
-                'code'         => 'DB-' . str_pad((string) $s->id, 4, '0', STR_PAD_LEFT),
-                'company'      => $s->company?->name,
-                'recipient'    => $s->recipient?->name,
-                'address'      => $s->recipient?->address,
-                'contact'      => $s->recipient?->contact,
-                'size'         => $s->size,
-                'cargo_type'   => $s->cargo_type,
-                'status'       => $s->status,
-                'delivered_at' => $s->latestDeliveryProof?->proof_date?->toIso8601String(),
+                'id'            => $s->id,
+                'code'          => 'DB-' . str_pad((string) $s->id, 4, '0', STR_PAD_LEFT),
+                'company'       => $s->company?->name,
+                'recipient'     => $s->recipient?->name,
+                'address'       => $s->recipient?->address,
+                'contact'       => $s->recipient?->contact,
+                'size'          => $s->size,
+                'cargo_type'    => $s->cargo_type,
+                'status'        => $s->status,
+                'delivered_at'  => $s->latestDeliveryProof?->proof_date?->toIso8601String(),
+                'return_status' => $s->latestReturn?->status,
             ]);
 
         return Inertia::render('assigned-shipments/index', [
@@ -164,6 +166,51 @@ class AssignedShipmentController extends Controller implements HasMiddleware
             report($e);
 
             return back()->with('error', 'No se pudo registrar la entrega. Inténtalo nuevamente.');
+        }
+    }
+
+    public function createReturn(Request $request, int $shipment, AssignedShipmentService $service)
+    {
+        try {
+            $record = $service->findInTransitForDriver($shipment, $request->user()->id);
+        } catch (ModelNotFoundException) {
+            return redirect('/assigned-shipments')
+                ->with('error', 'Solo puedes solicitar la devolución de un envío tuyo que esté en camino.');
+        }
+
+        if ($service->hasOpenReturn($record)) {
+            return redirect('/assigned-shipments')
+                ->with('error', 'Este envío ya tiene una solicitud de devolución en curso.');
+        }
+
+        return Inertia::render('assigned-shipments/return', [
+            'shipment' => [
+                'id'        => $record->id,
+                'code'      => 'DB-' . str_pad((string) $record->id, 4, '0', STR_PAD_LEFT),
+                'company'   => $record->company?->name,
+                'recipient' => $record->recipient?->name,
+                'address'   => $record->recipient?->address,
+                'contact'   => $record->recipient?->contact,
+            ],
+            'transporter' => $this->transporterProfile($request),
+        ]);
+    }
+
+    public function storeReturn(StoreReturnRequest $request, int $shipment, AssignedShipmentService $service)
+    {
+        try {
+            $service->requestReturn($shipment, $request->user()->id, $request->validated('reason'));
+
+            return redirect('/assigned-shipments')
+                ->with('success', 'Solicitud de devolución enviada. Queda pendiente de aprobación del gerente.');
+        } catch (ModelNotFoundException) {
+            abort(404);
+        } catch (DomainException $e) {
+            return redirect('/assigned-shipments')->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+
+            return back()->with('error', 'No se pudo enviar la solicitud. Inténtalo nuevamente.');
         }
     }
 

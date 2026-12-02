@@ -107,6 +107,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('deliveries/{shipment}/proof', [AssignedShipmentController::class, 'proof'])
         ->whereNumber('shipment')
         ->name('deliveries.proof');
+
+        // Solicitar devolución al gerente (envío En camino)
+    Route::get('assigned-shipments/{shipment}/return', [AssignedShipmentController::class, 'createReturn'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.return.create');
+
+    Route::post('assigned-shipments/{shipment}/return', [AssignedShipmentController::class, 'storeReturn'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.return.store');
     // Conductores
     Route::resource('transporters', TransporterController::class)
         ->only(['index', 'create', 'store', 'edit', 'update'])

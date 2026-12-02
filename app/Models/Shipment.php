@@ -66,7 +66,10 @@ class Shipment extends Model
     {
         return $this->hasOne(DeliveryProof::class)->latestOfMany('proof_date');
     }
-
+    public function latestReturn(): HasOne
+    {
+        return $this->hasOne(ShipmentReturn::class)->latestOfMany();
+    }
     public function shipmentReturns(): HasMany
     {
         return $this->hasMany(ShipmentReturn::class);

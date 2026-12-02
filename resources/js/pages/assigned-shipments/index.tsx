@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { PackageCheck, Truck } from 'lucide-react';
+import { PackageCheck, Truck, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
 import FlashMessage from '@/components/flash-message';
@@ -26,6 +26,7 @@ import type { Paginated } from '@/types/pagination';
 
 type Status = 'assigned' | 'in_transit' | 'delivered' | 'returned';
 type StatusFilter = 'all' | Status;
+type ReturnStatus = 'pending' | 'approved' | 'rejected' | 'completed';
 
 type Shipment = {
     id: number;
@@ -38,6 +39,7 @@ type Shipment = {
     cargo_type: string;
     status: Status;
     delivered_at: string | null;
+    return_status: ReturnStatus | null;
 };
 
 type PageProps = {
@@ -130,6 +132,8 @@ export default function AssignedShipmentsIndex() {
     const { shipments, filters, flash, auth } = usePage<PageProps>().props;
     const permissions = auth.user?.permissions ?? [];
     const canUpdateStatus = permissions.includes('shipments.update_status');
+    const canRequestReturn = permissions.includes('shipments.request_return');
+    const hasOpenReturn = (s: Shipment) => s.return_status === 'pending' || s.return_status === 'approved';
     const { search, setSearch, status, setStatus, hasFilters } = useListFilters<StatusFilter>('/assigned-shipments', filters);
 
     return (
@@ -242,16 +246,41 @@ export default function AssignedShipmentsIndex() {
 
                                         {/* Acciones */}
                                         <td>
-                                            <div className="flex flex-wrap gap-2">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 {s.status === 'assigned' && canUpdateStatus && <StartShipmentDialog shipment={s} />}
 
-                                                {s.status === 'in_transit' && canUpdateStatus && (
-                                                    <Button asChild size="sm" variant="outline">
-                                                        <Link href={`/assigned-shipments/${s.id}/deliver`}>
-                                                            <PackageCheck aria-hidden="true" />
-                                                            Registrar entrega
-                                                        </Link>
-                                                    </Button>
+                                                {s.status === 'in_transit' && (
+                                                    <>
+                                                        {hasOpenReturn(s) ? (
+                                                            <Badge variant="outline" className="text-amber-700 dark:text-amber-400">
+                                                                {s.return_status === 'approved' ? 'Devolución aprobada' : 'Devolución solicitada'}
+                                                            </Badge>
+                                                        ) : (
+                                                            <>
+                                                                {canUpdateStatus && (
+                                                                    <Button asChild size="sm" variant="outline">
+                                                                        <Link href={`/assigned-shipments/${s.id}/deliver`}>
+                                                                            <PackageCheck aria-hidden="true" />
+                                                                            Registrar entrega
+                                                                        </Link>
+                                                                    </Button>
+                                                                )}
+
+                                                                {canRequestReturn && (
+                                                                    <Button asChild size="sm" variant="outline">
+                                                                        <Link href={`/assigned-shipments/${s.id}/return`}>
+                                                                            <Undo2 aria-hidden="true" />
+                                                                            Solicitar devolución
+                                                                        </Link>
+                                                                    </Button>
+                                                                )}
+                                                            </>
+                                                        )}
+
+                                                        {s.return_status === 'rejected' && (
+                                                            <span className="text-muted-foreground text-xs">Devolución rechazada</span>
+                                                        )}
+                                                    </>
                                                 )}
 
                                                 {(s.status === 'delivered' || s.status === 'returned') && (

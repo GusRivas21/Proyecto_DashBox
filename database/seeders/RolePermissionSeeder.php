@@ -81,6 +81,7 @@ class RolePermissionSeeder extends Seeder
             'shipments.edit',
             'shipments.assign',
             'shipments.update_status',
+            'shipments.request_return',
             'shipments.return',
             'shipments.delete',
 
@@ -199,6 +200,7 @@ class RolePermissionSeeder extends Seeder
             'dashboard.view',
             'assignedShipments.view',
             'shipments.update_status',
+            'shipments.request_return',
             'deliveries.view',
             'deliveries.create'
         ]);

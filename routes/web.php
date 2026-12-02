@@ -14,15 +14,14 @@ use App\Http\Controllers\EmergencyShipmentController;
 use App\Http\Controllers\TransporterController;
 use App\Http\Controllers\AssignedShipmentController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\DashboardController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     // Los permisos de estos resources van en cada controller (HasMiddleware)
     Route::resource('companies', CompanyController::class);

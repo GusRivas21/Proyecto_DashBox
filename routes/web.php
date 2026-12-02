@@ -65,19 +65,36 @@ Route::middleware(['auth'])->group(function () {
             ->middleware('can:reports.generate')->name('reports.export');
     });
 
-    // Envíos asignados al transportista
-    // Historial propio del transportista
-    Route::get('deliveries', [AssignedShipmentController::class, 'deliveries'])->name('deliveries.index');
-    Route::get('deliveries/{shipment}', [AssignedShipmentController::class, 'delivery'])
-        ->whereNumber('shipment')->name('deliveries.show');
-
+         // Envíos asignados al transportista (los permisos van en AssignedShipmentController)
     Route::get('assigned-shipments', [AssignedShipmentController::class, 'index'])
-        ->middleware('can:assignedShipments.view')
         ->name('assigned-shipments.index');
-    Route::patch('assigned-shipments/{shipment}/deliver', [AssignedShipmentController::class, 'deliver'])
+
+    // Salir a entregar (Asignado → En camino)
+    Route::patch('assigned-shipments/{shipment}', [AssignedShipmentController::class, 'update'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.update');
+
+    // Registrar entrega (En camino → Entregado, con prueba de entrega)
+    Route::get('assigned-shipments/{shipment}/deliver', [AssignedShipmentController::class, 'createDelivery'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.deliver.create');
+
+    Route::post('assigned-shipments/{shipment}/deliver', [AssignedShipmentController::class, 'deliver'])
         ->whereNumber('shipment')
         ->name('assigned-shipments.deliver');
 
+    // Historial propio del transportista
+    Route::get('deliveries', [AssignedShipmentController::class, 'deliveries'])
+        ->name('deliveries.index');
+
+    Route::get('deliveries/{shipment}', [AssignedShipmentController::class, 'delivery'])
+        ->whereNumber('shipment')
+        ->name('deliveries.show');
+
+    // Imagen de la prueba de entrega (disco privado, solo el transportista dueño)
+    Route::get('deliveries/{shipment}/proof', [AssignedShipmentController::class, 'proof'])
+        ->whereNumber('shipment')
+        ->name('deliveries.proof');
     // Conductores
     Route::resource('transporters', TransporterController::class)
         ->only(['index', 'create', 'store', 'edit', 'update'])

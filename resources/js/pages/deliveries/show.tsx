@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 import PageHeader from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +11,10 @@ type Delivery = {
     code: string;
     delivered_at: string | null;
     recipient: string | null;
+    received_by: string | null;
+    proof_type: 'photo' | 'signature' | null;
+    description: string | null;
+    file_url: string | null;
     status: 'delivered';
 };
 
@@ -18,12 +23,20 @@ type PageProps = {
     transporter: { name: string; zone: string | null };
 };
 
+const proofTypeLabel: Record<string, string> = {
+    photo: 'Foto del paquete',
+    signature: 'Firma',
+};
+
 function formatDateTime(value: string | null) {
     return value ? new Intl.DateTimeFormat('es-SV', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
 }
 
 export default function DeliveryShow() {
     const { delivery, transporter } = usePage<PageProps>().props;
+    const [imageFailed, setImageFailed] = useState(false);
+
+    const proofLabel = delivery.proof_type ? (proofTypeLabel[delivery.proof_type] ?? delivery.proof_type) : '—';
 
     return (
         <AppLayout
@@ -34,7 +47,7 @@ export default function DeliveryShow() {
         >
             <Head title="Detalle de entrega" />
 
-            <div className="flex flex-col gap-6 p-6 lg:p-8">
+            <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
                 <PageHeader eyebrow="Transportista" title="Detalle de entrega" description={`Entrega registrada por ${transporter.name}.`}>
                     <div className="text-right text-sm">
                         <p className="font-semibold">{transporter.name}</p>
@@ -69,10 +82,53 @@ export default function DeliveryShow() {
                             <dt className="text-muted-foreground text-xs font-medium">Estado</dt>
                             <dd className="mt-1 font-medium">Entregado</dd>
                         </div>
+                        <div>
+                            <dt className="text-muted-foreground text-xs font-medium">Persona que recibió</dt>
+                            <dd className="mt-1 font-medium break-words">{delivery.received_by ?? '—'}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-muted-foreground text-xs font-medium">Tipo de prueba</dt>
+                            <dd className="mt-1 font-medium">{proofLabel}</dd>
+                        </div>
+                        <div className="sm:col-span-2">
+                            <dt className="text-muted-foreground text-xs font-medium">Observaciones</dt>
+                            <dd className="mt-1 font-medium break-words">{delivery.description || '—'}</dd>
+                        </div>
                     </dl>
                 </section>
 
-                <div className="flex flex-wrap gap-3">
+                {/* Prueba de entrega */}
+                <section className="bg-card rounded-xl border p-5 sm:p-7" aria-label="Prueba de entrega">
+                    <h2 className="text-sm font-semibold">Prueba de entrega</h2>
+
+                    {delivery.file_url && !imageFailed ? (
+                        <a
+                            href={delivery.file_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-4 block overflow-hidden rounded-lg border bg-muted/30"
+                            aria-label="Abrir la prueba de entrega en tamaño completo"
+                        >
+                            <img
+                                src={delivery.file_url}
+                                alt={`${proofLabel} de la entrega ${delivery.code}`}
+                                loading="lazy"
+                                onError={() => setImageFailed(true)}
+                                className="mx-auto max-h-96 w-full object-contain"
+                            />
+                        </a>
+                    ) : (
+                        <p className="text-muted-foreground mt-4 text-sm">
+                            {delivery.file_url ? 'No se pudo cargar la imagen de la prueba.' : 'Esta entrega no tiene una imagen asociada.'}
+                        </p>
+                    )}
+
+                    {delivery.file_url && !imageFailed && (
+                        <p className="text-muted-foreground mt-2 text-xs">Toca la imagen para verla en tamaño completo.</p>
+                    )}
+                </section>
+
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                     <Button asChild className="bg-brand hover:bg-brand-dark text-white">
                         <Link href="/deliveries">Volver a mis entregas</Link>
                     </Button>

@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Shipment;
 use DomainException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class AssignedShipmentService
 {
@@ -22,10 +24,7 @@ class AssignedShipmentService
             ->with([
                 'company' => fn ($query) => $query->withTrashed(),
                 'recipient',
-                'auditLogs' => fn ($query) => $query
-                    ->where('user_id', $driverId)
-                    ->where('change_description', 'Entrega registrada por el transportista')
-                    ->latest('logged_at'),
+                'latestDeliveryProof',
             ])
             ->where('driver_id', $driverId)
             ->when(
@@ -47,74 +46,39 @@ class AssignedShipmentService
 
     public function deliveryHistory(int $driverId): LengthAwarePaginator
     {
-        $deliveryAudit = fn ($query) => $query
-            ->where('user_id', $driverId)
-            ->where('change_description', 'Entrega registrada por el transportista');
-
         return Shipment::query()
-            ->with([
-                'recipient',
-                'auditLogs' => fn ($query) => $deliveryAudit($query)->latest('logged_at'),
-            ])
+            ->with(['recipient', 'latestDeliveryProof'])
             ->where('driver_id', $driverId)
             ->where('status', 'delivered')
-            ->whereHas('auditLogs', $deliveryAudit)
+            ->whereHas('deliveryProofs')
             ->latest('id')
             ->paginate(10)
             ->through(fn (Shipment $shipment) => [
                 'id' => $shipment->id,
                 'code' => 'DB-'.str_pad((string) $shipment->id, 4, '0', STR_PAD_LEFT),
                 'recipient' => $shipment->recipient?->name,
-                'delivered_at' => $shipment->auditLogs->first()?->logged_at?->toIso8601String(),
+                'delivered_at' => $shipment->latestDeliveryProof?->proof_date?->toIso8601String(),
                 'status' => $shipment->status,
             ]);
     }
 
     public function findDeliveryForDriver(int $shipmentId, int $driverId): Shipment
     {
-        $deliveryAudit = fn ($query) => $query
-            ->where('user_id', $driverId)
-            ->where('change_description', 'Entrega registrada por el transportista');
-
         return Shipment::query()
-            ->with([
-                'recipient',
-                'auditLogs' => fn ($query) => $deliveryAudit($query)->latest('logged_at'),
-            ])
+            ->with(['recipient', 'latestDeliveryProof'])
             ->where('driver_id', $driverId)
             ->where('status', 'delivered')
-            ->whereHas('auditLogs', $deliveryAudit)
+            ->whereHas('deliveryProofs')
             ->findOrFail($shipmentId);
     }
 
-    public function deliver(int $shipmentId, int $driverId): Carbon
+    public function findInTransitForDriver(int $shipmentId, int $driverId): Shipment
     {
-        return DB::transaction(function () use ($shipmentId, $driverId) {
-            $shipment = Shipment::query()
-                ->lockForUpdate()
-                ->findOrFail($shipmentId);
-
-            if ($shipment->driver_id !== $driverId) {
-                throw new DomainException('Este envío no está asignado a tu cuenta.');
-            }
-
-            if (! in_array($shipment->status, ['assigned', 'in_transit'], true)) {
-                throw new DomainException('Solo puedes registrar la entrega de un envío asignado o en camino.');
-            }
-
-            $deliveredAt = now();
-            if (! $shipment->update(['status' => 'delivered'])) {
-                throw new \RuntimeException('No se pudo actualizar el estado del envío.');
-            }
-
-            $shipment->auditLogs()->create([
-                'user_id' => $driverId,
-                'logged_at' => $deliveredAt,
-                'change_description' => 'Entrega registrada por el transportista',
-            ]);
-
-            return $deliveredAt;
-        });
+        return Shipment::query()
+            ->with(['company' => fn ($query) => $query->withTrashed(), 'recipient'])
+            ->where('driver_id', $driverId)
+            ->where('status', 'in_transit')
+            ->findOrFail($shipmentId);
     }
 
     /**
@@ -136,5 +100,54 @@ class AssignedShipmentService
 
             return $shipment;
         });
+    }
+
+    /**
+     * Registra la entrega: el envío pasa de En camino a Entregado y se guarda la prueba.
+     */
+    public function deliver(int $shipmentId, int $driverId, array $data, UploadedFile $file): Carbon
+    {
+        $path = null;
+
+        try {
+            return DB::transaction(function () use ($shipmentId, $driverId, $data, $file, &$path) {
+                $shipment = Shipment::query()
+                    ->lockForUpdate()
+                    ->findOrFail($shipmentId);
+
+                if ($shipment->driver_id !== $driverId) {
+                    throw new DomainException('Este envío no está asignado a tu cuenta.');
+                }
+
+                if ($shipment->status !== 'in_transit') {
+                    throw new DomainException('Solo puedes registrar la entrega de un envío que esté en camino.');
+                }
+
+                $deliveredAt = now();
+                $path = $file->store("delivery-proofs/{$shipment->id}", 'local');
+                if ($path) {
+                    Storage::disk('local')->delete($path);
+                }
+
+                $shipment->update(['status' => 'delivered']);
+
+                $shipment->deliveryProofs()->create([
+                    'user_id' => $driverId,
+                    'proof_date' => $deliveredAt,
+                    'type' => $data['type'],
+                    'received_by' => $data['received_by'],
+                    'description' => $data['description'] ?? null,
+                    'file_path' => $path,
+                ]);
+
+                return $deliveredAt;
+            });
+        } catch (\Throwable $e) {
+            if ($path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            throw $e;
+        }
     }
 }

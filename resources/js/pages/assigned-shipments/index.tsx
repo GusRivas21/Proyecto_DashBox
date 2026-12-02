@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { PackageCheck, Truck } from 'lucide-react';
 import { useState } from 'react';
 
@@ -126,57 +126,10 @@ function StartShipmentDialog({ shipment }: { shipment: Shipment }) {
     );
 }
 
-function DeliverShipmentDialog({ shipment }: { shipment: Shipment }) {
-    const [open, setOpen] = useState(false);
-    const [processing, setProcessing] = useState(false);
-
-    function confirm() {
-        router.patch(
-            `/assigned-shipments/${shipment.id}/deliver`,
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => setProcessing(true),
-                onSuccess: () => setOpen(false),
-                onFinish: () => setProcessing(false),
-            },
-        );
-    }
-
-    return (
-        <Dialog open={open} onOpenChange={(next) => !processing && setOpen(next)}>
-            <DialogTrigger asChild>
-                <Button type="button" size="sm" variant="outline" aria-label={`Registrar entrega de ${shipment.code}`}>
-                    <PackageCheck aria-hidden="true" />
-                    Registrar entrega
-                </Button>
-            </DialogTrigger>
-
-            <DialogContent className="w-[calc(100%-2rem)] rounded-xl">
-                <DialogHeader>
-                    <DialogTitle>Registrar entrega de {shipment.code}</DialogTitle>
-                    <DialogDescription>El envío se marcará como Entregado y se guardará la fecha y hora de esta operación.</DialogDescription>
-                </DialogHeader>
-
-                <DialogFooter className="gap-2 sm:space-x-0">
-                    <DialogClose asChild>
-                        <Button type="button" variant="outline" disabled={processing}>
-                            Cancelar
-                        </Button>
-                    </DialogClose>
-                    <Button type="button" className="bg-brand hover:bg-brand-dark text-white" onClick={confirm} disabled={processing}>
-                        {processing ? 'Guardando…' : 'Confirmar entrega'}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
 export default function AssignedShipmentsIndex() {
     const { shipments, filters, flash, auth } = usePage<PageProps>().props;
     const permissions = auth.user?.permissions ?? [];
-    const canStart = permissions.includes('shipments.update_status');
+    const canUpdateStatus = permissions.includes('shipments.update_status');
     const { search, setSearch, status, setStatus, hasFilters } = useListFilters<StatusFilter>('/assigned-shipments', filters);
 
     return (
@@ -277,6 +230,7 @@ export default function AssignedShipmentsIndex() {
                                             </Badge>
                                         </td>
 
+                                        {/* Fecha de entrega */}
                                         <td className="text-muted-foreground text-sm whitespace-nowrap">
                                             {s.delivered_at
                                                 ? new Intl.DateTimeFormat('es-SV', {
@@ -289,10 +243,20 @@ export default function AssignedShipmentsIndex() {
                                         {/* Acciones */}
                                         <td>
                                             <div className="flex flex-wrap gap-2">
-                                                {s.status === 'assigned' && canStart && <StartShipmentDialog shipment={s} />}
-                                                {['assigned', 'in_transit'].includes(s.status) && canStart && <DeliverShipmentDialog shipment={s} />}
-                                                {s.status === 'delivered' && !s.delivered_at ? 'Entregado' : null}
-                                                {s.status !== 'assigned' && s.status !== 'in_transit' && s.status !== 'delivered' ? '—' : null}
+                                                {s.status === 'assigned' && canUpdateStatus && <StartShipmentDialog shipment={s} />}
+
+                                                {s.status === 'in_transit' && canUpdateStatus && (
+                                                    <Button asChild size="sm" variant="outline">
+                                                        <Link href={`/assigned-shipments/${s.id}/deliver`}>
+                                                            <PackageCheck aria-hidden="true" />
+                                                            Registrar entrega
+                                                        </Link>
+                                                    </Button>
+                                                )}
+
+                                                {(s.status === 'delivered' || s.status === 'returned') && (
+                                                    <span className="text-muted-foreground">—</span>
+                                                )}
                                             </div>
                                         </td>
                                     </tr>

@@ -111,7 +111,6 @@ class RolePermissionSeeder extends Seeder
             'dashboard.view',
             'companies.view',
             'companies.create',
-            'companies.create',
             'companies.edit',
             'companies.deactivate',
             'managers.view',

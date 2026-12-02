@@ -10,7 +10,7 @@ class UpdateShipmentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // el acceso lo controla el middleware can:shipments.edit
+        return true;
     }
 
     public function rules(): array

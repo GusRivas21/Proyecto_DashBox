@@ -13,22 +13,34 @@ use App\Http\Controllers\ShipmentReturnController;
 use App\Http\Controllers\EmergencyShipmentController;
 use App\Http\Controllers\TransporterController;
 use App\Http\Controllers\AssignedShipmentController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\VehicleController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     // Los permisos de estos resources van en cada controller (HasMiddleware)
     Route::resource('companies', CompanyController::class);
+    Route::patch('companies/{company}/activate', [CompanyController::class, 'activate'])
+    ->name('companies.activate');
     Route::resource('managers', ManagerController::class);
+    Route::patch('managers/{manager}/activate', [ManagerController::class, 'activate'])
+    ->name('managers.activate');
     Route::resource('contracts', ContractController::class);
+    Route::patch('contracts/{contract}/cancel',[ContractController::class, 'cancel'])->name('contracts.cancel');
+    Route::resource('contracts',ContractController::class)->except(['show']);
+
     Route::resource('recipients', RecipientController::class);
+    Route::patch('recipients/{recipient}/activate', [RecipientController::class, 'activate'])
+    ->name('recipients.activate');
     Route::resource('shipments', ShipmentController::class);
+
+    Route::resource('vehicles', VehicleController::class)->except(['show']);
 
     // Emergencias
     Route::middleware('can:emergency.view')->group(function () {
@@ -102,6 +114,9 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('can:transporters.view')
         ->middlewareFor(['create', 'store'], 'can:transporters.create')
         ->middlewareFor(['edit', 'update'], 'can:transporters.edit');
+
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 });
 
 require __DIR__.'/settings.php';

@@ -21,7 +21,7 @@ class RecipientController extends Controller implements HasMiddleware
             new Middleware('can:recipients.view', only: ['index']),
             new Middleware('can:recipients.create', only: ['create', 'store']),
             new Middleware('can:recipients.edit', only: ['edit', 'update']),
-            new Middleware('can:recipients.delete', only: ['destroy']),
+            new Middleware('can:recipients.delete', only: ['destroy', 'activate']),
         ];
     }
 
@@ -45,6 +45,9 @@ class RecipientController extends Controller implements HasMiddleware
     {
         $filters = [
             'search' => trim((string) $request->query('search', '')),
+            'status' => in_array($request->query('status'), ['active', 'inactive'], true)
+                ? $request->query('status')
+                : 'all',
         ];
 
         $recipients = $service->paginate($this->companyId($request), $filters)
@@ -54,6 +57,7 @@ class RecipientController extends Controller implements HasMiddleware
                 'name'    => $r->name,
                 'address' => $r->address,
                 'contact' => $r->contact,
+                'active'  => $r->deleted_at === null,
             ]);
 
         return Inertia::render('recipients/index', [
@@ -126,17 +130,26 @@ class RecipientController extends Controller implements HasMiddleware
     public function destroy(Request $request, int $recipient, RecipientService $service)
     {
         try {
-            $service->delete($recipient, $this->companyId($request));
+            $service->deactivate($recipient, $this->companyId($request));
 
-            return redirect()
-                ->route('recipients.index')
-                ->with('success', 'Destinatario eliminado correctamente.');
+            return back()->with('success', 'Destinatario dado de baja correctamente.');
 
         } catch (DomainException $e) {
 
-            return redirect()
-                ->route('recipients.index')
-                ->with('error', $e->getMessage());
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function activate(Request $request, int $recipient, RecipientService $service)
+    {
+        try {
+            $service->activate($recipient, $this->companyId($request));
+
+            return back()->with('success', 'Destinatario reactivado correctamente.');
+
+        } catch (DomainException $e) {
+
+            return back()->with('error', $e->getMessage());
         }
     }
 }

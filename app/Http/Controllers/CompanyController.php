@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCompanyRequest;
+use App\Http\Requests\UpdateCompanyRequest;
 use Illuminate\Http\Request;
 use App\Models\Company;
 use App\Models\Zone;
@@ -10,6 +11,7 @@ use App\Services\CompanyService;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Inertia\Inertia;
+
 
 class CompanyController extends Controller implements HasMiddleware
 {
@@ -21,7 +23,9 @@ class CompanyController extends Controller implements HasMiddleware
         return [
             new Middleware('can:companies.view', only: ['index']),
             new Middleware('can:companies.create', only: ['create', 'store']),
+            new Middleware('can:companies.edit', only: ['edit', 'update']),
             new Middleware('can:companies.deactivate', only: ['destroy']),
+            new Middleware('can:companies.activate', only: ['activate'])
         ];
     }
 
@@ -99,30 +103,64 @@ class CompanyController extends Controller implements HasMiddleware
                 ->withInput();
         }
     }
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+   
+    public function edit(int $company, CompanyService $service)
     {
-        //
+        try {
+            $company = $service->findActive($company);
+
+            return Inertia::render('companies/edit', [
+                'company' => [
+                    'id'         => $company->id,
+                    'legal_name' => $company->legal_name,
+                    'name'       => $company->name,
+                    'tax_id'     => $company->tax_id,
+                    'phone'      => $company->phone,
+                    'zone_id'    => $company->zone_id,
+                    'email'      => $company->user?->email,
+                ],
+                'zones' => Zone::orderBy('department')
+                    ->orderBy('district')
+                    ->get(['id', 'department', 'district']),
+            ]);
+
+        } catch (DomainException $e) {
+
+            return redirect()
+                ->route('companies.index')
+                ->with('error', $e->getMessage());
+        }
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(UpdateCompanyRequest $request, int $company, CompanyService $service)
     {
-        //
-    }
+        try {
+            $service->update($company, $request->validated());
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
+            return redirect()
+                ->route('companies.index')
+                ->with('success', 'Empresa actualizada correctamente.');
 
+        } catch (ModelNotFoundException $e) {
+
+            abort(404);
+
+        } catch (DomainException $e) {
+
+            return redirect()
+                ->route('companies.index')
+                ->with('error', $e->getMessage());
+
+        } catch (\Exception $e) {
+
+            report($e);
+
+            return redirect()
+                ->back()
+                ->with('error', 'No se pudo actualizar la empresa. Inténtalo nuevamente.')
+                ->withInput();
+        }
+    }
     /**
      * Remove the specified resource from storage.
      */
@@ -133,5 +171,34 @@ class CompanyController extends Controller implements HasMiddleware
         return redirect()
             ->route('companies.index')
             ->with('success', 'Empresa desactivada correctamente.');
+    }
+
+    public function activate(int $company, CompanyService $service)
+    {
+        try {
+            $service->activate($company);
+
+            return redirect()
+                ->route('companies.index')
+                ->with('success', 'Empresa activada correctamente.');
+
+        } catch (ModelNotFoundException $e) {
+
+            abort(404);
+
+        } catch (DomainException $e) {
+
+            return redirect()
+                ->route('companies.index')
+                ->with('error', $e->getMessage());
+
+        } catch (\Exception $e) {
+
+            report($e);
+
+            return redirect()
+                ->back()
+                ->with('error', 'No se pudo activar la empresa. Inténtalo nuevamente.');
+        }
     }
 }

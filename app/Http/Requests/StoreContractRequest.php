@@ -10,7 +10,7 @@ class StoreContractRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; 
+        return $this->user()?->can('contracts.create') ?? false;
     }
 
     public function rules(): array
@@ -19,31 +19,74 @@ class StoreContractRequest extends FormRequest
             'company_id' => [
                 'required',
                 'integer',
-                Rule::exists('companies', 'id')->whereNull('deleted_at'),
+                Rule::exists('companies', 'id')
+                    ->whereNull('deleted_at'),
             ],
-            'start_date' => ['required', 'date'],
-            'end_date'   => ['required', 'date', 'after:start_date'],
-            'amount'     => ['required', 'numeric', 'min:0.01', 'max:99999999.99'],
-        ];
-    }
 
-    public function attributes(): array
-    {
-        return [
-            'company_id' => 'empresa',
-            'start_date' => 'fecha de inicio',
-            'end_date'   => 'fecha de vencimiento',
-            'amount'     => 'monto',
+            'title' => [
+                'required',
+                'string',
+                'max:150',
+            ],
+
+            'description' => [
+                'nullable',
+                'string',
+                'max:2000',
+            ],
+
+            'amount' => [
+                'required',
+                'numeric',
+                'min:0.01',
+                'max:9999999999.99',
+                'decimal:0,2',
+            ],
+
+            'payment_frequency' => [
+                'required',
+                Rule::in(Contract::PAYMENT_FREQUENCIES),
+            ],
+
+            'start_date' => [
+                'required',
+                'date_format:Y-m-d',
+            ],
+
+            'end_date' => [
+                'required',
+                'date_format:Y-m-d',
+                'after_or_equal:start_date',
+            ],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'required'         => 'El campo :attribute es obligatorio.',
-            'company_id.exists' => 'La empresa seleccionada no es válida o está dada de baja.',
-            'end_date.after'   => 'La fecha de vencimiento debe ser posterior a la de inicio.',
-            'amount.min'       => 'El monto debe ser mayor que cero.',
+            'company_id.required' => 'Selecciona una empresa.',
+            'company_id.exists' => 'La empresa seleccionada no está disponible.',
+
+            'title.required' => 'Ingresa el título del contrato.',
+            'title.max' => 'El título no puede superar los 150 caracteres.',
+
+            'description.max' => 'La descripción no puede superar los 2000 caracteres.',
+
+            'amount.required' => 'Ingresa el monto del contrato.',
+            'amount.numeric' => 'El monto debe ser numérico.',
+            'amount.min' => 'El monto debe ser mayor a cero.',
+            'amount.max' => 'El monto supera el límite permitido.',
+            'amount.decimal' => 'El monto solo puede tener dos decimales.',
+
+            'payment_frequency.required' => 'Selecciona la frecuencia de pago.',
+            'payment_frequency.in' => 'La frecuencia de pago no es válida.',
+
+            'start_date.required' => 'Ingresa la fecha de inicio.',
+            'start_date.date_format' => 'La fecha de inicio no es válida.',
+
+            'end_date.required' => 'Ingresa la fecha de vencimiento.',
+            'end_date.date_format' => 'La fecha de vencimiento no es válida.',
+            'end_date.after_or_equal' => 'La fecha de vencimiento no puede ser anterior a la fecha de inicio.',
         ];
     }
 }

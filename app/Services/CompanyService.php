@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Pagination\LengthAwarePaginator;
+use DomainException;
 
 class CompanyService
 {
@@ -44,6 +45,48 @@ class CompanyService
             ->paginate($perPage);
     }
 
+    /**
+     * Empresa activa con su usuario y su zona (para editarla).
+     */
+    public function findActive(int $id): Company
+    {
+        $company = Company::withTrashed()->with(['user', 'zone'])->findOrFail($id);
+
+        if ($company->trashed()) {
+            throw new DomainException('La empresa está dada de baja y no se puede editar.');
+        }
+
+        return $company;
+    }
+
+    /**
+     * Actualiza los datos de la empresa y de su cuenta de acceso.
+     */
+    public function update(int $id, array $data): Company
+    {
+        return DB::transaction(function () use ($id, $data) {
+            $company = $this->findActive($id);
+            $user    = $company->user;
+
+            if (! $user) {
+                throw new DomainException('La empresa no tiene una cuenta de acceso asociada.');
+            }
+
+            $company->update(Arr::only($data, ['legal_name', 'name', 'tax_id', 'zone_id', 'phone']));
+
+            $user->name  = $data['name'];
+            $user->email = $data['email'];
+
+            // El modelo User ya cifra la contraseña con el cast "hashed"
+            if (! empty($data['password'])) {
+                $user->password = $data['password'];
+            }
+
+            $user->save();
+
+            return $company;
+        });
+    }
 
     public function deactivate(int $id): void
     {
@@ -56,6 +99,25 @@ class CompanyService
             $company->delete();
 
             $user->delete();
+        });
+    }
+
+    /**
+     * Reactiva una empresa dada de baja y su cuenta de acceso.
+     */
+    public function activate(int $id): Company
+    {
+        return DB::transaction(function () use ($id) {
+            $company = Company::withTrashed()->with(['user' => fn ($q) => $q->withTrashed()])->findOrFail($id);
+
+            if (! $company->trashed()) {
+                throw new DomainException('La empresa ya está activa.');
+            }
+
+            $company->restore();
+            $company->user?->restore();
+
+            return $company;
         });
     }
 

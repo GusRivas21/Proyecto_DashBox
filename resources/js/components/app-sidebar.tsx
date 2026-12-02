@@ -45,8 +45,10 @@ type PageProps = {
     auth: {
         user: {
             permissions: string[];
+            roles?: string[];
         } | null;
     };
+    transporter?: { zone: string | null };
 };
 
 const mainNavItems: SidebarNavItem[] = [
@@ -111,7 +113,7 @@ const mainNavItems: SidebarNavItem[] = [
         permission: 'unassignedShipments.view',
     },
     {
-        title: 'Mis envios pendientes',
+        title: 'Envíos asignados',
         url: '/assigned-shipments',
         icon: PackageSearch,
         permission: 'assignedShipments.view',
@@ -135,7 +137,7 @@ const mainNavItems: SidebarNavItem[] = [
         permission: 'shipments.view',
     },
     {
-        title: 'Entregas',
+        title: 'Entregas registradas',
         url: '/deliveries',
         icon: PackageCheck,
         permission: 'deliveries.view',
@@ -160,6 +162,7 @@ export function AppSidebar() {
     const { url, props } = usePage<PageProps>();
 
     const permissions = props.auth.user?.permissions ?? [];
+    const isTransporter = props.auth.user?.roles?.includes('transporter') ?? false;
 
     const filteredNavItems = mainNavItems.filter((item) =>
         permissions.includes(item.permission)
@@ -202,18 +205,18 @@ export function AppSidebar() {
                         <SidebarMenu>
                             <SidebarMenuItem>
                                 <SidebarMenuButton
-                                    tooltip="Administrador"
+                                    tooltip={isTransporter ? 'Transportista' : 'Administrador'}
                                     className={adminButtonClass}
                                 >
                                     <Users className="!size-5 group-data-[collapsible=icon]:!size-4" />
 
                                     <div className="flex flex-col gap-0.5">
                                         <span className="text-sm font-semibold">
-                                            Administrador
+                                            {isTransporter ? 'Transportista' : 'Administrador'}
                                         </span>
 
                                         <span className="text-[11px] text-sidebar-foreground/60">
-                                            Operaciones generales
+                                            {isTransporter ? (props.transporter?.zone ?? '') : 'Operaciones generales'}
                                         </span>
                                     </div>
                                 </SidebarMenuButton>
@@ -264,6 +267,12 @@ export function AppSidebar() {
 
             {/* ADMINISTRACIÓN DEL USUARIO */}
             <SidebarFooter className="mt-auto border-t border-sidebar-border px-4 py-4 group-data-[collapsible=icon]:px-2">
+                {isTransporter && (
+                    <div className="mb-3 px-2 text-sidebar-foreground/50 group-data-[collapsible=icon]:hidden">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider">Transportista</p>
+                        <p className="mt-1 text-[11px]">Solo tus envíos asignados</p>
+                    </div>
+                )}
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

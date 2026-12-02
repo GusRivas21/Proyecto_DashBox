@@ -66,9 +66,17 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Envíos asignados al transportista
+    // Historial propio del transportista
+    Route::get('deliveries', [AssignedShipmentController::class, 'deliveries'])->name('deliveries.index');
+    Route::get('deliveries/{shipment}', [AssignedShipmentController::class, 'delivery'])
+        ->whereNumber('shipment')->name('deliveries.show');
+
     Route::get('assigned-shipments', [AssignedShipmentController::class, 'index'])
         ->middleware('can:assignedShipments.view')
         ->name('assigned-shipments.index');
+    Route::patch('assigned-shipments/{shipment}/deliver', [AssignedShipmentController::class, 'deliver'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.deliver');
 
     // Conductores
     Route::resource('transporters', TransporterController::class)

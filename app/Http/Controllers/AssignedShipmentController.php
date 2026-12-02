@@ -17,6 +17,8 @@ class AssignedShipmentController extends Controller implements HasMiddleware
         return [
             new Middleware('can:assignedShipments.view', only: ['index']),
             new Middleware('can:shipments.update_status', only: ['update']),
+            new Middleware('role:transporter', only: ['deliveries', 'delivery']),
+            new Middleware('can:deliveries.view', only: ['deliveries', 'delivery']),
         ];
     }
 
@@ -42,11 +44,40 @@ class AssignedShipmentController extends Controller implements HasMiddleware
                 'size'       => $s->size,
                 'cargo_type' => $s->cargo_type,
                 'status'     => $s->status,
+                'delivered_at' => $s->auditLogs->first()?->logged_at?->toIso8601String(),
             ]);
 
         return Inertia::render('assigned-shipments/index', [
             'shipments' => $shipments,
             'filters'   => $filters,
+            'transporter' => $this->transporterProfile($request),
+        ]);
+    }
+
+    public function deliveries(Request $request, AssignedShipmentService $service)
+    {
+        return Inertia::render('deliveries/index', [
+            'deliveries' => $service->deliveryHistory($request->user()->id),
+            'transporter' => $this->transporterProfile($request),
+        ]);
+    }
+
+    public function delivery(Request $request, int $shipment, AssignedShipmentService $service)
+    {
+        $record = $service->findDeliveryForDriver($shipment, $request->user()->id);
+        $audit = $record->auditLogs->first();
+        $transporter = $this->transporterProfile($request);
+
+        return Inertia::render('deliveries/show', [
+            'delivery' => [
+                'id' => $record->id,
+                'code' => 'DB-'.str_pad((string) $record->id, 4, '0', STR_PAD_LEFT),
+                'delivered_at' => $audit?->logged_at?->toIso8601String(),
+                'recipient' => $record->recipient?->name,
+                'status' => $record->status,
+                'status_label' => 'Entregado',
+            ],
+            'transporter' => $transporter,
         ]);
     }
 
@@ -71,5 +102,40 @@ class AssignedShipmentController extends Controller implements HasMiddleware
 
             return back()->with('error', 'No se pudo actualizar el envío. Inténtalo nuevamente.');
         }
+    }
+
+    public function deliver(Request $request, int $shipment, AssignedShipmentService $service)
+    {
+        if (! $request->user()->hasRole('transporter')) {
+            return back()->with('error', 'Solo un transportista puede registrar una entrega.');
+        }
+
+        if (! $request->user()->can('shipments.update_status')) {
+            return back()->with('error', 'No tienes permiso para registrar entregas.');
+        }
+
+        try {
+            $service->deliver($shipment, $request->user()->id);
+
+            return back()->with('success', 'La entrega se registró correctamente.');
+        } catch (ModelNotFoundException $e) {
+            abort(404);
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            report($e);
+
+            return back()->with('error', 'No se pudo registrar la entrega. Inténtalo nuevamente.');
+        }
+    }
+
+    private function transporterProfile(Request $request): array
+    {
+        $driver = $request->user()->driver()->with('zone')->first();
+
+        return [
+            'name' => $driver?->fullName ?? $request->user()->name,
+            'zone' => $driver?->zone?->district,
+        ];
     }
 }

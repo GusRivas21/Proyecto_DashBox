@@ -13,6 +13,7 @@ use App\Http\Controllers\ShipmentReturnController;
 use App\Http\Controllers\EmergencyShipmentController;
 use App\Http\Controllers\TransporterController;
 use App\Http\Controllers\AssignedShipmentController;
+use App\Http\Controllers\AuditLogController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
@@ -77,6 +78,9 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('can:transporters.view')
         ->middlewareFor(['create', 'store'], 'can:transporters.create')
         ->middlewareFor(['edit', 'update'], 'can:transporters.edit');
+
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 });
 
 require __DIR__.'/settings.php';

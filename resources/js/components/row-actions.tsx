@@ -1,7 +1,7 @@
 
 import { Link, router } from '@inertiajs/react';
 import { useId, useState } from 'react';
-import { Ban, Eye, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
+import { Ban, Eye, Pencil, RotateCcw, Trash2, Truck, X } from 'lucide-react';
 
 type Action = 'delete' | 'activate' | 'cancel';
 
@@ -9,6 +9,9 @@ type RowActionsProps = {
     viewHref?: string;
     editHref?: string;
     deleteHref?: string;
+    deleteDisabled?: boolean;
+    deleteDisabledReason?: string;
+    deleteIcon?: 'trash' | 'truck';
     activateHref?: string;
     cancelHref?: string;
 
@@ -29,6 +32,9 @@ export default function RowActions({
     viewHref,
     editHref,
     deleteHref,
+    deleteDisabled = false,
+    deleteDisabledReason,
+    deleteIcon = 'trash',
     activateHref,
     cancelHref,
 
@@ -139,12 +145,18 @@ export default function RowActions({
                 {deleteHref && (
                     <button
                         type="button"
-                        className="icon-action-danger"
-                        title="Dar de baja"
-                        aria-label="Dar de baja"
+                        className="icon-action-danger disabled:cursor-not-allowed disabled:opacity-40"
+                        title={deleteDisabled ? (deleteDisabledReason ?? 'No se puede dar de baja') : 'Dar de baja'}
+                        aria-label={deleteDisabled ? (deleteDisabledReason ?? 'No se puede dar de baja') : 'Dar de baja'}
+                        disabled={deleteDisabled}
                         onClick={() => setAction('delete')}
                     >
-                        <Trash2 className="h-4 w-4" />
+                        {deleteIcon === 'truck' ? (
+                            <span className="relative inline-flex h-4 w-4 items-center justify-center">
+                                <Truck className="h-4 w-4" />
+                                <X className="absolute -right-1 -bottom-1 h-2.5 w-2.5 rounded-full bg-background text-destructive" strokeWidth={3} />
+                            </span>
+                        ) : <Trash2 className="h-4 w-4" />}
                     </button>
                 )}
 

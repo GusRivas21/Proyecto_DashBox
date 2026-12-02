@@ -1,6 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
-import { FormEvent, useMemo, useState } from 'react';
+import { useMemo, useState, type SubmitEvent } from 'react';
 
 import FlashMessage from '@/components/flash-message';
 import InputError from '@/components/input-error';
@@ -53,7 +53,7 @@ export default function CreateManager({ zones }: { zones: Zone[] }) {
         [zones, department],
     );
 
-    const submit = (e: FormEvent) => {
+    const submit = (e: SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         post('/managers');
     };

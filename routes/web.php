@@ -15,6 +15,7 @@ use App\Http\Controllers\TransporterController;
 use App\Http\Controllers\AssignedShipmentController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\VehicleController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
@@ -38,6 +39,8 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('recipients/{recipient}/activate', [RecipientController::class, 'activate'])
     ->name('recipients.activate');
     Route::resource('shipments', ShipmentController::class);
+
+    Route::resource('vehicles', VehicleController::class)->except(['show']);
 
     // Emergencias
     Route::middleware('can:emergency.view')->group(function () {

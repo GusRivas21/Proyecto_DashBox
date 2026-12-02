@@ -134,7 +134,11 @@ class RolePermissionSeeder extends Seeder
             'contracts.create',
             'contracts.update',
             'contracts.delete',
-            'contracts.cancel'
+            'contracts.cancel',
+            'vehicles.view',
+            'vehicles.create',
+            'vehicles.edit',
+            'vehicles.delete',
         ]);
 
         // MANAGER
@@ -150,6 +154,9 @@ class RolePermissionSeeder extends Seeder
             'transporters.edit',
             'transporters.create',
             'vehicles.view',
+            'vehicles.create',
+            'vehicles.edit',
+            'vehicles.delete',
 
             'unassignedShipments.view',
             'shipments.edit',

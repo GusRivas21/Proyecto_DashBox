@@ -20,7 +20,7 @@ class ShipmentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:shipments.view', only: ['index']),
+            new Middleware('can:shipments.view', only: ['index', 'show']),
             new Middleware('can:shipments.create', only: ['create', 'store']),
             new Middleware('can:shipments.edit', only: ['edit', 'update']),
             new Middleware('can:shipments.delete', only: ['destroy']),
@@ -76,6 +76,33 @@ class ShipmentController extends Controller implements HasMiddleware
         return Inertia::render('shipments/index', [
             'shipments' => $shipments,
             'filters'   => $filters,
+        ]);
+    }
+
+    public function show(Request $request, int $shipment)
+    {
+        $companyId = $this->companyId($request);
+        abort_unless($request->user()->hasRole('company') && Company::whereKey($companyId)->exists(), 403);
+
+        $record = Shipment::query()->with([
+            'recipient' => fn ($query) => $query->where('company_id', $companyId),
+            'company.zone:id,district,department',
+        ])->where('company_id', $companyId)->findOrFail($shipment);
+
+        return Inertia::render('shipments/show', [
+            'shipment' => [
+                'id' => $record->id,
+                'code' => 'DB-'.str_pad((string) $record->id, 4, '0', STR_PAD_LEFT),
+                'recipient' => $record->recipient?->name,
+                'address' => $record->deliveryAddress(),
+                'contact' => $record->recipient?->contact,
+                'district' => $record->company?->zone?->district,
+                'status' => $record->status,
+                'statusLabel' => Shipment::STATUS_LABELS[$record->status] ?? $record->status,
+                'size' => $record->size,
+                'cargoType' => $record->cargo_type,
+                'registeredAt' => $record->created_at?->toIso8601String(),
+            ],
         ]);
     }
 

@@ -81,6 +81,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('assigned-shipments', [AssignedShipmentController::class, 'index'])
         ->name('assigned-shipments.index');
 
+    Route::get('assigned-shipments/{shipment}', [AssignedShipmentController::class, 'show'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.show');
+
     // Salir a entregar (Asignado → En camino)
     Route::patch('assigned-shipments/{shipment}', [AssignedShipmentController::class, 'update'])
         ->whereNumber('shipment')

@@ -19,8 +19,9 @@ class AssignedShipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:assignedShipments.view', only: ['index']),
+            new Middleware('can:assignedShipments.view', only: ['show']),
             new Middleware('can:shipments.request_return', only: ['createReturn', 'storeReturn']),
-            new Middleware('role:transporter', only: ['update', 'deliveries', 'delivery', 'proof', 'createDelivery', 'deliver', 'createReturn', 'storeReturn']),
+            new Middleware('role:transporter', only: ['show', 'update', 'deliveries', 'delivery', 'proof', 'createDelivery', 'deliver', 'createReturn', 'storeReturn']),
             new Middleware('can:deliveries.view', only: ['deliveries', 'delivery', 'proof']),
         ];
     }
@@ -54,6 +55,28 @@ class AssignedShipmentController extends Controller implements HasMiddleware
         return Inertia::render('assigned-shipments/index', [
             'shipments'   => $shipments,
             'filters'     => $filters,
+            'transporter' => $this->transporterProfile($request),
+        ]);
+    }
+
+    public function show(Request $request, int $shipment, AssignedShipmentService $service)
+    {
+        $record = $service->findActiveForDriver($shipment, $request->user()->id);
+
+        return Inertia::render('assigned-shipments/show', [
+            'shipment' => [
+                'id' => $record->id,
+                'code' => 'DB-'.str_pad((string) $record->id, 4, '0', STR_PAD_LEFT),
+                'company' => $record->company?->name,
+                'recipient' => $record->recipient?->name,
+                'address' => $record->deliveryAddress(),
+                'contact' => $record->recipient?->contact,
+                'district' => $record->company?->zone?->district,
+                'status' => $record->status,
+                'statusLabel' => \App\Models\Shipment::STATUS_LABELS[$record->status] ?? $record->status,
+                'size' => $record->size,
+                'cargoType' => $record->cargo_type,
+            ],
             'transporter' => $this->transporterProfile($request),
         ]);
     }

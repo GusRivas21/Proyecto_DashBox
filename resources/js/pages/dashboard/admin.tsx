@@ -1,160 +1,145 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowUpRight, Building2, PackageOpen, Truck, UsersRound } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { Building2, ClipboardList, MapPinned, UsersRound } from 'lucide-react';
 
-import PageHeader from '@/components/page-header';
+import DashboardPage from '@/components/dashboard-page';
+import DashboardStatCard from '@/components/dashboard-stat-card';
+import DashboardTable from '@/components/dashboard-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/app-layout';
 
-type ShipmentStatus = {
-    key: string;
-    label: string;
-    count: number;
-};
-
-type RecentShipment = {
+type Delivery = {
     id: number;
     code: string;
     company: string | null;
     recipient: string | null;
-    status: string;
-    statusLabel: string;
-    registeredOn: string | null;
+    deliveredAt: string | null;
 };
 
-type AdminDashboardProps = {
-    overview: { shipments: number; pending: number; inTransit: number; companies: number; managers: number };
-    statuses: ShipmentStatus[];
-    recentShipments: RecentShipment[];
-    canViewReports: boolean;
+type PageProps = {
+    overview: { companies: number; managers: number; deliveries: number; zonesWithManager: number; shipments: number };
+    statuses: { key: string; label: string; count: number }[];
+    deliveries: Delivery[];
+    access: { companies: string | null; managers: string | null; emergency: string | null; audit: string | null; reports: string | null };
 };
 
-const numberFormat = new Intl.NumberFormat('es-SV');
-const dateFormat = new Intl.DateTimeFormat('es-SV', { dateStyle: 'short', timeZone: 'UTC' });
-
-const statusStyles: Record<string, { bar: string; badge: string }> = {
-    registered: { bar: 'bg-amber-500', badge: 'border-amber-500/30 text-amber-800 dark:text-amber-300' },
-    assigned: { bar: 'bg-cyan-600', badge: 'border-cyan-500/30 text-cyan-800 dark:text-cyan-300' },
-    in_transit: { bar: 'bg-blue-600', badge: 'border-blue-500/30 text-blue-800 dark:text-blue-300' },
-    delivered: { bar: 'bg-emerald-600', badge: 'border-emerald-500/30 text-emerald-800 dark:text-emerald-300' },
-    returned: { bar: 'bg-violet-600', badge: 'border-violet-500/30 text-violet-800 dark:text-violet-300' },
-    cancelled: { bar: 'bg-slate-500', badge: 'border-slate-500/30 text-slate-700 dark:text-slate-300' },
+const statusStyles: Record<string, string> = {
+    registered: 'border-amber-500/30 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300',
+    assigned: 'border-cyan-500/30 bg-cyan-50 text-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-300',
+    in_transit: 'border-blue-500/30 bg-blue-50 text-blue-800 dark:bg-blue-950/30 dark:text-blue-300',
+    delivered: 'border-emerald-500/30 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300',
+    returned: 'border-violet-500/30 bg-violet-50 text-violet-800 dark:bg-violet-950/30 dark:text-violet-300',
 };
 
-export default function AdminDashboard({ overview, statuses, recentShipments, canViewReports }: AdminDashboardProps) {
+function formatDate(value: string | null) {
+    return value ? new Intl.DateTimeFormat('es-SV', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value)) : 'Sin fecha registrada';
+}
+
+export default function AdminDashboard() {
+    const { overview, statuses, deliveries, access } = usePage<PageProps>().props;
     const cards = [
-        { label: 'Envíos pendientes', value: overview.pending, Icon: PackageOpen },
-        { label: 'En camino', value: overview.inTransit, Icon: Truck },
-        { label: 'Empresas activas', value: overview.companies, Icon: Building2 },
-        { label: 'Gerentes activos', value: overview.managers, Icon: UsersRound },
+        { label: 'Empresas registradas', value: overview.companies, icon: Building2 },
+        { label: 'Gerentes', value: overview.managers, icon: UsersRound },
+        { label: 'Entregas completadas', value: overview.deliveries, icon: ClipboardList },
+        { label: 'Zonas con gerente', value: overview.zonesWithManager, icon: MapPinned },
     ];
+    const shortcuts = [
+        ['Registrar empresa', access.companies],
+        ['Registrar gerente', access.managers],
+        ['Editar emergencia', access.emergency],
+        ['Consultar auditoría', access.audit],
+    ] as const;
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Dashboard', href: '/dashboard' }]}>
-            <Head title="Dashboard" />
+        <DashboardPage
+            title="Dashboard general"
+            eyebrow="Administración general"
+            description="Resumen global autorizado de las operaciones de DashBox."
+            breadcrumb="Administración"
+            action={
+                access.reports ? (
+                    <Button asChild className="shrink-0">
+                        <Link href={access.reports}>Consultar historial</Link>
+                    </Button>
+                ) : undefined
+            }
+        >
+            <dl className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4">
+                {cards.map((card) => (
+                    <DashboardStatCard key={card.label} {...card} />
+                ))}
+            </dl>
 
-            <div className="flex flex-col gap-6 p-6 lg:p-8">
-                <PageHeader
-                    eyebrow="Administración general"
-                    title="Resumen operativo"
-                    description="Consultá el estado de los envíos y la actividad de todas las zonas."
-                >
-                    {canViewReports && (
-                        <Button asChild variant="outline" className="shrink-0">
-                            <Link href="/reports?view=shipments">
-                                Ver reporte <ArrowUpRight aria-hidden="true" />
-                            </Link>
-                        </Button>
-                    )}
-                </PageHeader>
-
-                <dl className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4">
-                    {cards.map(({ label, value, Icon }) => (
-                        <div key={label} className="bg-card flex items-center gap-3 rounded-xl border p-4 xl:p-5">
-                            <span className="bg-brand/10 text-brand dark:text-brand-light grid size-10 shrink-0 place-items-center rounded-lg">
-                                <Icon className="size-5" aria-hidden="true" />
-                            </span>
-                            <div>
-                                <dt className="text-muted-foreground text-sm">{label}</dt>
-                                <dd className="mt-0.5 text-2xl font-semibold tabular-nums">{numberFormat.format(value)}</dd>
-                            </div>
-                        </div>
-                    ))}
-                </dl>
-
-                <div className="grid items-start gap-5 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
-                    <section className="bg-card rounded-xl border" aria-labelledby="dashboard-statuses">
-                        <div className="border-b px-5 py-4">
-                            <h2 id="dashboard-statuses" className="font-semibold">
-                                Estado de los envíos
-                            </h2>
-                            <p className="text-muted-foreground mt-1 text-sm">
-                                {numberFormat.format(overview.shipments)} {overview.shipments === 1 ? 'envío registrado' : 'envíos registrados'}
-                            </p>
-                        </div>
-                        <ul className="grid gap-4 p-5">
-                            {statuses.map(({ key, label, count }) => (
-                                <li key={key} className="space-y-1.5">
-                                    <div className="flex justify-between gap-3 text-sm">
-                                        <span>{label}</span>
-                                        <span className="font-medium tabular-nums">{numberFormat.format(count)}</span>
-                                    </div>
-                                    <div className="bg-muted h-1.5 overflow-hidden rounded-full" aria-hidden="true">
-                                        <div
-                                            className={`h-full rounded-full ${statusStyles[key]?.bar ?? 'bg-brand'}`}
-                                            style={{ width: `${overview.shipments ? (count / overview.shipments) * 100 : 0}%` }}
-                                        />
-                                    </div>
-                                </li>
+            <DashboardTable title="Entregas completadas">
+                <div className="overflow-x-auto">
+                    <table className="data-table">
+                        <thead>
+                            <tr>
+                                <th>Envío</th>
+                                <th>Empresa</th>
+                                <th>Destinatario</th>
+                                <th>Entrega</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {deliveries.map((delivery) => (
+                                <tr key={delivery.id}>
+                                    <td className="font-semibold whitespace-nowrap">{delivery.code}</td>
+                                    <td>{delivery.company ?? '—'}</td>
+                                    <td>{delivery.recipient ?? '—'}</td>
+                                    <td className="whitespace-nowrap">{formatDate(delivery.deliveredAt)}</td>
+                                    <td>
+                                        {access.reports ? (
+                                            <Link className="text-brand text-sm font-medium hover:underline" href={access.reports}>
+                                                Ver historial
+                                            </Link>
+                                        ) : (
+                                            '—'
+                                        )}
+                                    </td>
+                                </tr>
                             ))}
-                        </ul>
-                    </section>
-
-                    <section className="bg-card min-w-0 rounded-xl border" aria-labelledby="dashboard-activity">
-                        <h2 id="dashboard-activity" className="px-5 py-4 font-semibold">
-                            Últimos envíos registrados
-                        </h2>
-                        <div className="overflow-x-auto">
-                            <table className="data-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Envío</th>
-                                        <th scope="col">Empresa y destinatario</th>
-                                        <th scope="col">Fecha</th>
-                                        <th scope="col">Estado</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {recentShipments.map((shipment) => (
-                                        <tr key={shipment.id}>
-                                            <td className="font-semibold whitespace-nowrap">{shipment.code}</td>
-                                            <td>
-                                                <p className="font-medium">{shipment.company ?? '—'}</p>
-                                                <p className="text-muted-foreground mt-0.5 text-xs">{shipment.recipient ?? '—'}</p>
-                                            </td>
-                                            <td className="whitespace-nowrap">
-                                                {shipment.registeredOn ? dateFormat.format(new Date(shipment.registeredOn)) : '—'}
-                                            </td>
-                                            <td>
-                                                <Badge variant="outline" className={statusStyles[shipment.status]?.badge}>
-                                                    {shipment.statusLabel}
-                                                </Badge>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {recentShipments.length === 0 && (
-                                        <tr>
-                                            <td colSpan={4} className="empty">
-                                                Todavía no hay envíos registrados.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
+                            {deliveries.length === 0 && (
+                                <tr>
+                                    <td colSpan={5} className="empty">
+                                        Todavía no hay entregas completadas.
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-        </AppLayout>
+            </DashboardTable>
+
+            <section className="bg-card rounded-xl border p-5" aria-labelledby="system-statuses">
+                <h2 id="system-statuses" className="font-semibold">
+                    Estados del sistema
+                </h2>
+                <p className="text-muted-foreground mt-1 text-sm">
+                    Estados posibles, no pasos obligatorios. Los envíos inician como Pendiente; las devoluciones siguen el flujo existente.
+                </p>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                    {statuses.map((status) => (
+                        <li key={status.key}>
+                            <Badge variant="outline" className={statusStyles[status.key]}>
+                                {status.label}: {status.count}
+                            </Badge>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
+            <nav aria-label="Accesos rápidos" className="flex flex-wrap gap-3">
+                {shortcuts.map(
+                    ([label, href]) =>
+                        href && (
+                            <Button key={label} asChild variant="outline">
+                                <Link href={href}>{label}</Link>
+                            </Button>
+                        ),
+                )}
+            </nav>
+            <p className="text-muted-foreground text-xs">Las cifras corresponden a los registros disponibles del sistema.</p>
+        </DashboardPage>
     );
 }

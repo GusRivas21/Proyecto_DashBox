@@ -46,8 +46,10 @@ type PageProps = {
         user: {
             permissions: string[];
             roles?: string[];
+            name?: string;
         } | null;
     };
+    profile?: { name: string; role: string; location: string | null };
     transporter?: { zone: string | null };
 };
 
@@ -162,7 +164,16 @@ export function AppSidebar() {
     const { url, props } = usePage<PageProps>();
 
     const permissions = props.auth.user?.permissions ?? [];
-    const isTransporter = props.auth.user?.roles?.includes('transporter') ?? false;
+    const roles = props.auth.user?.roles ?? [];
+    const roleLabels: Record<string, string> = {
+        administrator: 'Administrador',
+        manager: 'Gerente de zona',
+        company: 'Empresa cliente',
+        transporter: 'Transportista',
+    };
+    const role = ['administrator', 'manager', 'company', 'transporter'].find((value) => roles.includes(value)) ?? roles[0] ?? '';
+    const identity = props.profile;
+    const location = identity?.location ?? (role === 'administrator' ? 'Operaciones generales' : role === 'transporter' ? (props.transporter?.zone ?? 'Zona no asignada') : role ? 'Zona no asignada' : '');
 
     const filteredNavItems = mainNavItems.filter((item) =>
         permissions.includes(item.permission)
@@ -205,18 +216,18 @@ export function AppSidebar() {
                         <SidebarMenu>
                             <SidebarMenuItem>
                                 <SidebarMenuButton
-                                    tooltip={isTransporter ? 'Transportista' : 'Administrador'}
+                                    tooltip={identity?.role ?? roleLabels[role] ?? 'DashBox'}
                                     className={adminButtonClass}
                                 >
                                     <Users className="!size-5 group-data-[collapsible=icon]:!size-4" />
 
                                     <div className="flex flex-col gap-0.5">
                                         <span className="text-sm font-semibold">
-                                            {isTransporter ? 'Transportista' : 'Administrador'}
+                                            {identity?.role ?? roleLabels[role] ?? 'Cuenta DashBox'}
                                         </span>
 
                                         <span className="text-[11px] text-sidebar-foreground/60">
-                                            {isTransporter ? (props.transporter?.zone ?? '') : 'Operaciones generales'}
+                                            {location}
                                         </span>
                                     </div>
                                 </SidebarMenuButton>
@@ -267,7 +278,7 @@ export function AppSidebar() {
 
             {/* ADMINISTRACIÓN DEL USUARIO */}
             <SidebarFooter className="mt-auto border-t border-sidebar-border px-4 py-4 group-data-[collapsible=icon]:px-2">
-                {isTransporter && (
+                {role === 'transporter' && (
                     <div className="mb-3 px-2 text-sidebar-foreground/50 group-data-[collapsible=icon]:hidden">
                         <p className="text-[10px] font-semibold uppercase tracking-wider">Transportista</p>
                         <p className="mt-1 text-[11px]">Solo tus envíos asignados</p>

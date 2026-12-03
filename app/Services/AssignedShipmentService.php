@@ -85,6 +85,18 @@ class AssignedShipmentService
             ->findOrFail($shipmentId);
     }
 
+    public function findActiveForDriver(int $shipmentId, int $driverId): Shipment
+    {
+        return Shipment::query()
+            ->with([
+                'company' => fn ($query) => $query->withTrashed()->with('zone'),
+                'recipient',
+            ])
+            ->where('driver_id', $driverId)
+            ->whereIn('status', ['assigned', 'in_transit'])
+            ->findOrFail($shipmentId);
+    }
+
     /**
      * El transportista sale a entregar: el envío pasa de Asignado a En camino.
      */

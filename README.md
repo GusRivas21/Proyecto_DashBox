@@ -32,7 +32,6 @@ Portal para destinatarios, GPS en tiempo real, app móvil, pasarelas de pago, in
 - **Backend:** Laravel [versión] (PHP [versión])
 - **Frontend:** React con Inertia.js, Tailwind CSS y shadcn/ui
 - **Base de datos:** PostgreSQL
-- **Entorno:** Docker con Laravel Sail
 - **Control de versiones:** Git y GitHub
 
 ## Arquitectura
@@ -40,27 +39,6 @@ Portal para destinatarios, GPS en tiempo real, app móvil, pasarelas de pago, in
 Monolito Laravel + Inertia organizado en capas:
 `Controller → Request (validación) → Service (lógica de negocio) → Model (Eloquent)`
 
-## Requisitos
-
-- Docker y Docker Compose
-- Git
-- Node.js [versión] y npm (si se ejecuta fuera de Sail)
-
-## Instalación y ejecución
-
-```bash
-git clone [URL del repositorio]
-cd Equipo_DashBox
-cp .env.example .env
-docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/html laravelsail/php[versión]-composer:latest composer install --ignore-platform-reqs
-./vendor/bin/sail up -d
-./vendor/bin/sail artisan key:generate
-./vendor/bin/sail artisan migrate [--seed]
-./vendor/bin/sail npm install
-./vendor/bin/sail npm run dev
-```
-
-La aplicación queda disponible en `http://localhost`.
 
 ### Usuarios de prueba
 | Rol | Correo | Contraseña |
@@ -71,7 +49,7 @@ La aplicación queda disponible en `http://localhost`.
 ## Pruebas
 
 ```bash
-./vendor/bin/sail artisan test
+php artisan test
 ```
 
 ## Estructura del repositorio
@@ -80,7 +58,7 @@ La aplicación queda disponible en `http://localhost`.
 app/            Controladores, Requests, Services y Models
 database/       Migraciones
 resources/js/   Páginas y componentes React (Inertia)
-docs/           Documentación técnica
+
 ```
 
 ## Flujo de trabajo
@@ -93,7 +71,6 @@ docs/           Documentación técnica
 
 - Jiménez Arias, Marilyn Michelle
 - Miranda Mejía, Miguel de Jesús
-- Bonilla Vasquez, Carlos Isaac
 - Rajo Reyes, Merlyn Nicole
 - Rivas Avalos, Gustavo Emanuel
 

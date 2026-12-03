@@ -220,6 +220,15 @@ export default function TransportersIndex({ transporters, canCreate }: { transpo
                                                             >
                                                                 <Pencil className="h-4 w-4" />
                                                             </Link>
+                                                            {/* NUEVO: link a la página de asignar vehículo */}
+                                                            <Link
+                                                                href={`/transporters/${transporter.id}/vehicle`}
+                                                                className="icon-action"
+                                                                title="Asignar vehículo"
+                                                                aria-label={`Asignar vehículo a ${transporter.first_name} ${transporter.last_name}`}
+                                                            >
+                                                                <Truck className="h-4 w-4" />
+                                                            </Link>
                                                             <button
                                                                 type="button"
                                                                 className="icon-action-danger"

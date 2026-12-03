@@ -183,4 +183,18 @@ class TransporterService
             $previous->update(['status' => 'available']);
         }
     }
+
+    public function assignVehicle(Driver $driver, int $managerId, ?int $vehicleId): void
+    {
+        DB::transaction(function () use ($driver, $managerId, $vehicleId) {
+            $current = Driver::query()->lockForUpdate()->findOrFail($driver->getKey());
+            $manager = Manager::query()->find($managerId);
+            abort_unless($manager && $manager->zone_id === $current->zone_id, 403);
+
+            if ($vehicleId !== $current->vehicle_id) {
+                $this->updateVehicles($current->zone_id, $vehicleId, $current);
+                $current->update(['vehicle_id' => $vehicleId]);
+            }
+        });
+    }
 }

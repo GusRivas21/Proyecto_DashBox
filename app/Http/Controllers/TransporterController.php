@@ -116,4 +116,32 @@ class TransporterController extends Controller
 
         return $manager;
     }
+
+   public function editVehicle(Request $request, Driver $driver, TransporterService $service): Response
+    {
+        abort_unless($driver->zone_id === $this->manager($request)->zone_id, 403);
+
+        return Inertia::render('transporters/assign-vehicle', [
+            'driver' => [
+                'id' => $driver->id,
+                'full_name' => $driver->full_name,
+                'vehicle_id' => $driver->vehicle_id,
+            ],
+            'vehicles' => $service->options($driver->zone_id, $driver)['vehicles'],
+        ]);
+    }
+
+    public function assignVehicle(Request $request, Driver $driver, TransporterService $service): RedirectResponse
+    {
+        $manager = $this->manager($request);
+        abort_unless($driver->zone_id === $manager->zone_id, 403);
+
+        $data = $request->validate([
+            'vehicle_id' => ['nullable', 'integer', 'exists:vehicles,id'],
+        ]);
+
+        $service->assignVehicle($driver, $manager->id, $data['vehicle_id'] ?? null);
+
+        return to_route('transporters.index')->with('success', 'Vehículo actualizado.');
+    }
 }

@@ -116,6 +116,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('assigned-shipments/{shipment}/return', [AssignedShipmentController::class, 'storeReturn'])
         ->whereNumber('shipment')
         ->name('assigned-shipments.return.store');
+
+    Route::get('transporters/{driver}/vehicle', [TransporterController::class, 'editVehicle']);
+    Route::patch('transporters/{driver}/vehicle', [TransporterController::class, 'assignVehicle']);
     // Conductores
     Route::resource('transporters', TransporterController::class)
         ->only(['index', 'create', 'store', 'edit', 'update'])

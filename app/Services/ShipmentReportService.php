@@ -9,6 +9,7 @@ use App\Models\Shipment;
 use App\Models\User;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use OpenSpout\Common\Entity\Cell\DateTimeCell;
 use OpenSpout\Common\Entity\Cell\EmptyCell;
 use OpenSpout\Common\Entity\Cell\StringCell;
@@ -55,7 +56,7 @@ class ShipmentReportService
         return $manager;
     }
 
-    public function query(?Manager $manager, string $view): Builder
+    public function query(?Manager $manager, string $view, array $filters = []): Builder
     {
         $deliveryDates = DeliveryProof::query()
             ->select('shipment_id')
@@ -78,7 +79,11 @@ class ShipmentReportService
                 'delivery_dates.delivery_date',
             ])
             ->withCasts(['delivery_date' => 'date'])
-            ->when($manager, fn (Builder $query) => $query->where('managers.zone_id', $manager->zone_id));
+            ->when($manager, fn (Builder $query) => $query->where('managers.zone_id', $manager->zone_id))
+            ->when($view === self::DELIVERIES && ($filters['date_from'] ?? '') !== '', fn (Builder $query) => $query->whereDate('delivery_dates.delivery_date', '>=', $filters['date_from']))
+            ->when($view === self::DELIVERIES && ($filters['date_to'] ?? '') !== '', fn (Builder $query) => $query->whereDate('delivery_dates.delivery_date', '<=', $filters['date_to']))
+            ->when($view === self::DELIVERIES && ($filters['company_id'] ?? '') !== '', fn (Builder $query) => $query->where('shipments.company_id', $filters['company_id']))
+            ->when($view === self::DELIVERIES && ($filters['driver_id'] ?? '') !== '', fn (Builder $query) => $query->where('shipments.driver_id', $filters['driver_id']));
 
         if ($view === self::DELIVERIES) {
             $shipments->where('shipments.status', 'delivered')
@@ -89,6 +94,39 @@ class ShipmentReportService
         }
 
         return $shipments->latest('shipments.id');
+    }
+
+    /** @return array{companies: array<int, array{id: int, name: string}>, drivers: array<int, array{id: int, name: string}>} */
+    public function deliveryFilterOptions(?Manager $manager): array
+    {
+        $completed = DB::table('shipments')
+            ->leftJoin('managers', 'managers.id', '=', 'shipments.manager_id')
+            ->where('shipments.status', 'delivered')
+            ->when($manager, fn ($query) => $query->where('managers.zone_id', $manager->zone_id));
+
+        $companies = (clone $completed)
+            ->join('companies', 'companies.id', '=', 'shipments.company_id')
+            ->select('companies.id', 'companies.name')
+            ->distinct()
+            ->orderBy('companies.name')
+            ->get()
+            ->map(fn ($company) => ['id' => (int) $company->id, 'name' => $company->name])
+            ->all();
+
+        $drivers = (clone $completed)
+            ->join('drivers', 'drivers.id', '=', 'shipments.driver_id')
+            ->select('drivers.id', 'drivers.first_name', 'drivers.last_name')
+            ->distinct()
+            ->orderBy('drivers.first_name')
+            ->orderBy('drivers.last_name')
+            ->get()
+            ->map(fn ($driver) => [
+                'id' => (int) $driver->id,
+                'name' => trim($driver->first_name.' '.$driver->last_name),
+            ])
+            ->all();
+
+        return compact('companies', 'drivers');
     }
 
     public function row(Shipment $shipment): array

@@ -3,15 +3,15 @@ import { Download } from 'lucide-react';
 import type { SubmitEvent } from 'react';
 import { useEffect } from 'react';
 
-import InputError from '@/components/input-error';
 import PageHeader from '@/components/page-header';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/pagination';
-import { Label, Input } from 'react-aria-components';
+import { Label } from 'react-aria-components';
 
 const reportViews = {
     deliveries: 'Historial de entregas',
@@ -120,16 +120,22 @@ export default function ShipmentReportsIndex() {
 
                 {history && (
                     <form onSubmit={submitFilters} className="bg-card grid gap-4 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="delivery-date-from">Desde</Label>
-                            <Input id="delivery-date-from" type="date" value={data.date_from} max={data.date_to || undefined} onChange={(event) => setData('date_from', event.target.value)} aria-invalid={!!errors.date_from} />
-                            <InputError message={errors.date_from} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="delivery-date-to">Hasta</Label>
-                            <Input id="delivery-date-to" type="date" value={data.date_to} min={data.date_from || undefined} onChange={(event) => setData('date_to', event.target.value)} aria-invalid={!!errors.date_to} />
-                            <InputError message={errors.date_to} />
-                        </div>
+                        <DatePicker
+                            label="Desde"
+                            value={data.date_from}
+                            maxDate={data.date_to || undefined}
+                            onChange={(value) => setData('date_from', value)}
+                            invalid={!!errors.date_from}
+                            error={errors.date_from}
+                        />
+                        <DatePicker
+                            label="Hasta"
+                            value={data.date_to}
+                            minDate={data.date_from || undefined}
+                            onChange={(value) => setData('date_to', value)}
+                            invalid={!!errors.date_to}
+                            error={errors.date_to}
+                        />
                         <div className="grid gap-1.5">
                             <Label htmlFor="delivery-company">Empresa cliente</Label>
                             <select id="delivery-company" className="filter-select" value={data.company_id} onChange={(event) => setData('company_id', event.target.value)}>

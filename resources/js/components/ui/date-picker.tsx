@@ -21,6 +21,8 @@ type DatePickerProps = {
     label: string;
     value: string;
     onChange: (value: string) => void;
+    minDate?: string;
+    maxDate?: string;
     invalid?: boolean;
     error?: string;
 };
@@ -29,12 +31,14 @@ const calendarButton =
     'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-hidden hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 const footerButton = 'rounded-md px-2.5 py-1.5 text-sm font-medium outline-hidden hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
 
-export function DatePicker({ label, value, onChange, invalid, error }: DatePickerProps) {
+export function DatePicker({ label, value, onChange, minDate, maxDate, invalid, error }: DatePickerProps) {
     return (
         <I18nProvider locale="es-SV">
             <AriaDatePicker
                 className="grid gap-1.5"
                 isInvalid={invalid || Boolean(error)}
+                minValue={minDate ? parseDate(minDate) : undefined}
+                maxValue={maxDate ? parseDate(maxDate) : undefined}
                 onChange={(selected) => onChange(selected?.toString() ?? '')}
                 shouldForceLeadingZeros
                 value={value ? parseDate(value) : null}

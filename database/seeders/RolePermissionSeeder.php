@@ -38,16 +38,21 @@ class RolePermissionSeeder extends Seeder
             'managers.create',
             'managers.edit',
             'managers.delete',
+            'managers.activate',
 
             // Companies
             'companies.view',
             'companies.create',
             'companies.edit',
             'companies.deactivate',
+            'companies.activate',
 
             //Contracts
             'contracts.view',
             'contracts.create',
+            'contracts.update',
+            'contracts.delete',
+            'contracts.cancel',
 
             // Transporters
             'transporters.view',
@@ -66,6 +71,7 @@ class RolePermissionSeeder extends Seeder
             'recipients.create',
             'recipients.edit',
             'recipients.delete',
+            'recipients.activate',
 
             // Shipments
             'unassignedShipments.view',
@@ -75,6 +81,7 @@ class RolePermissionSeeder extends Seeder
             'shipments.edit',
             'shipments.assign',
             'shipments.update_status',
+            'shipments.request_return',
             'shipments.return',
             'shipments.delete',
 
@@ -91,7 +98,7 @@ class RolePermissionSeeder extends Seeder
             'emergency.edit',
 
             // Audit
-            'audit.view',
+            'audit-logs.view',
         ];
 
         foreach ($permissions as $permission) {
@@ -111,19 +118,27 @@ class RolePermissionSeeder extends Seeder
             'dashboard.view',
             'companies.view',
             'companies.create',
-            'companies.create',
             'companies.edit',
             'companies.deactivate',
+            'companies.activate',
             'managers.view',
             'managers.create',
             'managers.edit',
             'managers.delete',
+            'managers.activate',
             'reports.view',
             'emergency.view',
             'emergency.edit',
-            'audit.view',
+            'audit-logs.view',
             'contracts.view',
-            'contracts.create'
+            'contracts.create',
+            'contracts.update',
+            'contracts.delete',
+            'contracts.cancel',
+            'vehicles.view',
+            'vehicles.create',
+            'vehicles.edit',
+            'vehicles.delete',
         ]);
 
         // MANAGER
@@ -139,6 +154,9 @@ class RolePermissionSeeder extends Seeder
             'transporters.edit',
             'transporters.create',
             'vehicles.view',
+            'vehicles.create',
+            'vehicles.edit',
+            'vehicles.delete',
 
             'unassignedShipments.view',
             'shipments.edit',
@@ -165,6 +183,7 @@ class RolePermissionSeeder extends Seeder
             'recipients.create',
             'recipients.edit',
             'recipients.delete',
+            'recipients.activate',
 
             'shipments.view',
             'shipments.create',
@@ -181,6 +200,7 @@ class RolePermissionSeeder extends Seeder
             'dashboard.view',
             'assignedShipments.view',
             'shipments.update_status',
+            'shipments.request_return',
             'deliveries.view',
             'deliveries.create'
         ]);

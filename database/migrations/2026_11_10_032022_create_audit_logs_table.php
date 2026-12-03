@@ -10,10 +10,23 @@ return new class extends Migration
     {
         Schema::create('audit_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('shipment_id')->constrained('shipments')->cascadeOnUpdate()->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnUpdate()->restrictOnDelete();
-            $table->dateTime('logged_at')->useCurrent();
-            $table->string('change_description', 255);
+
+            $table->foreignId('shipment_id')
+                ->nullable()
+                ->constrained('shipments')
+                ->nullOnDelete();
+
+            $table->foreignId('user_id')
+                ->nullable()
+                ->constrained('users')
+                ->nullOnDelete();
+
+            $table->timestamp('logged_at')->useCurrent();
+
+            $table->text('change_description');
+
+            $table->jsonb('changes')->nullable();
+
             $table->index('logged_at');
         });
     }

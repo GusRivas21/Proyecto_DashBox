@@ -1,5 +1,4 @@
 import { Link, useForm } from '@inertiajs/react';
-import { Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -216,200 +215,164 @@ export default function DriverForm({
     };
 
     return (
-        <form onSubmit={submit} className="bg-card overflow-hidden rounded-xl border shadow-sm shadow-black/[0.02]">
-            <div className="bg-muted/20 border-b px-5 py-4 sm:px-7">
-                <div className="flex items-start gap-3">
-                    <div className="bg-brand/10 text-brand dark:text-brand-light mt-0.5 rounded-lg p-2">
-                        <Save className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                    <div>
-                        <h2 className="text-base font-semibold">Datos del transportista</h2>
-                        <p className="text-muted-foreground mt-1 text-sm">Los campos marcados con * son obligatorios según las reglas disponibles.</p>
-                    </div>
+        <form onSubmit={submit} className="bg-card divide-y overflow-hidden rounded-xl border">
+            <section aria-labelledby="personal-heading" className="px-5 py-5 sm:px-6">
+                <h2 id="personal-heading" className="mb-4 text-base font-semibold">
+                    Información personal
+                </h2>
+                <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <TextField
+                        id="first_name"
+                        label="Nombres"
+                        value={values.first_name}
+                        onChange={(value) => update('first_name', value)}
+                        required
+                        maxLength={80}
+                        error={errors.first_name}
+                    />
+                    <TextField
+                        id="last_name"
+                        label="Apellidos"
+                        value={values.last_name}
+                        onChange={(value) => update('last_name', value)}
+                        required
+                        maxLength={80}
+                        error={errors.last_name}
+                    />
+                    <TextField
+                        id="national_id"
+                        label="Documento de identidad"
+                        value={values.national_id}
+                        onChange={(value) => update('national_id', value)}
+                        required
+                        pattern={isEdit && values.national_id === initialValues?.national_id ? undefined : '[0-9]{8}-[0-9]'}
+                        maxLength={10}
+                        error={errors.national_id}
+                        placeholder="00000000-0"
+                    />
+                    <TextField
+                        id="license_number"
+                        label="Número de licencia"
+                        value={values.license_number}
+                        onChange={(value) => update('license_number', value)}
+                        required
+                        maxLength={30}
+                        error={errors.license_number}
+                    />
+                    <TextField
+                        id="phone"
+                        label="Teléfono"
+                        value={values.phone}
+                        onChange={(value) => update('phone', value)}
+                        type="tel"
+                        placeholder="0000-0000"
+                        required
+                        pattern={String.raw`[0-9+\(\) \-]{8,20}`}
+                        minLength={8}
+                        maxLength={20}
+                        error={errors.phone}
+                        hint="Entre 8 y 15 dígitos."
+                    />
                 </div>
-            </div>
+            </section>
 
-            <div className="space-y-9 p-5 sm:p-7">
-                <section aria-labelledby="personal-heading">
-                    <div className="mb-5 border-b pb-3">
-                        <h3 id="personal-heading" className="text-sm font-semibold">
-                            Información personal
-                        </h3>
-                        <p className="text-muted-foreground mt-1 text-xs">Identificación y medios de contacto.</p>
+            <section aria-labelledby="assignment-heading" className="px-5 py-5 sm:px-6">
+                <h2 id="assignment-heading" className="mb-4 text-base font-semibold">
+                    Asignación operativa
+                </h2>
+                <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <OptionField
+                        id="zone_id"
+                        label="Zona"
+                        value={values.zone_id}
+                        options={[managerZone]}
+                        onChange={(value) => update('zone_id', value)}
+                        required
+                        locked
+                        error={errors.zone_id}
+                    />
+                    <OptionField
+                        id="manager_id"
+                        label="Gerente"
+                        value={values.manager_id}
+                        options={options.managers}
+                        onChange={(value) => update('manager_id', value)}
+                        required
+                        error={errors.manager_id}
+                    />
+                    <OptionField
+                        id="vehicle_id"
+                        label="Vehículo"
+                        value={values.vehicle_id}
+                        options={availableVehicles}
+                        onChange={(value) => update('vehicle_id', value)}
+                        emptyLabel="No hay camiones disponibles"
+                        error={errors.vehicle_id}
+                    />
+                </div>
+            </section>
+
+            {!isEdit && (
+                <section aria-labelledby="account-heading" className="px-5 py-5 sm:px-6">
+                    <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h2 id="account-heading" className="text-base font-semibold">
+                                Cuenta de acceso
+                            </h2>
+                            <p className="text-muted-foreground mt-1 text-sm">Entregá las credenciales al transportista en persona.</p>
+                        </div>
+                        <Badge variant="secondary">Rol transportista</Badge>
                     </div>
-                    <div className="grid gap-x-6 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
                         <TextField
-                            id="first_name"
-                            label="Nombres"
-                            value={values.first_name}
-                            onChange={(value) => update('first_name', value)}
+                            id="email"
+                            label="Correo electrónico"
+                            value={values.email}
+                            onChange={(value) => update('email', value.toLowerCase())}
+                            type="email"
                             required
-                            maxLength={80}
-                            error={errors.first_name}
-                            placeholder="Nombres del transportista"
+                            maxLength={255}
+                            autoComplete="email"
+                            error={errors.email}
+                            placeholder="transportista@ejemplo.com"
                         />
                         <TextField
-                            id="last_name"
-                            label="Apellidos"
-                            value={values.last_name}
-                            onChange={(value) => update('last_name', value)}
+                            id="password"
+                            label="Clave inicial"
+                            value={values.password}
+                            onChange={(value) => update('password', value)}
+                            type="password"
                             required
-                            maxLength={80}
-                            error={errors.last_name}
-                            placeholder="Apellidos del transportista"
-                        />
-                        <TextField
-                            id="national_id"
-                            label="Documento de identidad"
-                            value={values.national_id}
-                            onChange={(value) => update('national_id', value)}
-                            required
-                            pattern={isEdit && values.national_id === initialValues?.national_id ? undefined : '[0-9]{8}-[0-9]'}
-                            maxLength={10}
-                            error={errors.national_id}
-                            placeholder="00000000-0"
-                            hint="Formato esperado: 00000000-0."
-                        />
-                        <TextField
-                            id="license_number"
-                            label="Número de licencia"
-                            value={values.license_number}
-                            onChange={(value) => update('license_number', value)}
-                            required
-                            maxLength={30}
-                            error={errors.license_number}
-                            placeholder="Número de licencia"
-                        />
-                        <TextField
-                            id="phone"
-                            label="Teléfono"
-                            value={values.phone}
-                            onChange={(value) => update('phone', value)}
-                            type="tel"
-                            placeholder="0000-0000"
-                            required
-                            pattern={String.raw`[0-9+\(\) \-]{8,20}`}
                             minLength={8}
-                            maxLength={20}
-                            error={errors.phone}
-                            hint="Ingresá entre 8 y 15 dígitos. Podés incluir el código de país."
+                            maxLength={72}
+                            autoComplete="new-password"
+                            error={errors.password}
+                            hint="Usá al menos 8 caracteres con letras y números."
+                        />
+                        <TextField
+                            id="password_confirmation"
+                            label="Confirmar clave inicial"
+                            value={values.password_confirmation}
+                            onChange={(value) => update('password_confirmation', value)}
+                            type="password"
+                            required
+                            minLength={8}
+                            maxLength={72}
+                            autoComplete="new-password"
+                            error={errors.password_confirmation}
                         />
                     </div>
                 </section>
+            )}
 
-                <section aria-labelledby="assignment-heading">
-                    <div className="mb-5 border-b pb-3">
-                        <h3 id="assignment-heading" className="text-sm font-semibold">
-                            Asignación operativa
-                        </h3>
-                        <p className="text-muted-foreground mt-1 text-xs">La zona y el gerente son requeridos; el vehículo es opcional.</p>
-                    </div>
-                    <div className="grid gap-x-6 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
-                        <OptionField
-                            id="zone_id"
-                            label="Zona"
-                            value={values.zone_id}
-                            options={[managerZone]}
-                            onChange={(value) => update('zone_id', value)}
-                            required
-                            locked
-                            error={errors.zone_id}
-                            hint="Se usa la zona asignada al gerente."
-                        />
-                        <OptionField
-                            id="manager_id"
-                            label="Gerente"
-                            value={values.manager_id}
-                            options={options.managers}
-                            onChange={(value) => update('manager_id', value)}
-                            required
-                            error={errors.manager_id}
-                        />
-                        <OptionField
-                            id="vehicle_id"
-                            label="Vehículo"
-                            value={values.vehicle_id}
-                            options={availableVehicles}
-                            onChange={(value) => update('vehicle_id', value)}
-                            emptyLabel="No hay camiones disponibles"
-                            hint={
-                                isEdit
-                                    ? 'Podés conservar el vehículo actual o elegir uno disponible de tu zona.'
-                                    : 'Solo se mostrarán camiones con estado disponible.'
-                            }
-                            error={errors.vehicle_id}
-                        />
-                    </div>
-                </section>
-
-                {!isEdit && (
-                    <section aria-labelledby="account-heading">
-                        <div className="mb-5 border-b pb-3">
-                            <h3 id="account-heading" className="text-sm font-semibold">
-                                Cuenta de acceso del transportista
-                            </h3>
-                            <p className="text-muted-foreground mt-1 text-xs">Entregá el correo y la clave inicial al transportista en persona.</p>
-                        </div>
-                        <div className="grid gap-x-6 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
-                            <TextField
-                                id="email"
-                                label="Correo electrónico"
-                                value={values.email}
-                                onChange={(value) => update('email', value.toLowerCase())}
-                                type="email"
-                                required
-                                maxLength={255}
-                                autoComplete="email"
-                                error={errors.email}
-                                placeholder="transportista@ejemplo.com"
-                            />
-                            <TextField
-                                id="password"
-                                label="Clave inicial"
-                                value={values.password}
-                                onChange={(value) => update('password', value)}
-                                type="password"
-                                required
-                                minLength={8}
-                                maxLength={72}
-                                autoComplete="new-password"
-                                error={errors.password}
-                                hint="Usá al menos 8 caracteres con letras y números."
-                            />
-                            <TextField
-                                id="password_confirmation"
-                                label="Confirmar clave inicial"
-                                value={values.password_confirmation}
-                                onChange={(value) => update('password_confirmation', value)}
-                                type="password"
-                                required
-                                minLength={8}
-                                maxLength={72}
-                                autoComplete="new-password"
-                                error={errors.password_confirmation}
-                            />
-                            <div className="grid content-start gap-2">
-                                <p className="text-sm font-medium">Rol del usuario</p>
-                                <div className="bg-muted/40 flex h-11 items-center rounded-md border px-3">
-                                    <Badge variant="secondary">transporter</Badge>
-                                </div>
-                                <p className="text-muted-foreground text-xs leading-relaxed">
-                                    Se asignará automáticamente. No se puede cambiar desde este formulario.
-                                </p>
-                            </div>
-                        </div>
-                    </section>
-                )}
-
-                <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="ml-auto flex flex-col-reverse gap-2 sm:flex-row">
-                        <Button type="button" variant="outline" className="h-10 px-5" asChild>
-                            <Link href="/transporters">Cancelar</Link>
-                        </Button>
-                        <Button type="submit" disabled={processing} className="h-10 bg-[#1B6272] px-5 text-white hover:bg-[#164E5B]">
-                            {processing ? 'Guardando…' : isEdit ? 'Actualizar transportista' : 'Registrar transportista'}
-                        </Button>
-                    </div>
+            <div className="flex flex-col-reverse gap-3 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+                <div className="ml-auto flex flex-col-reverse gap-2 sm:flex-row">
+                    <Button type="button" variant="outline" className="h-10 px-5" asChild>
+                        <Link href="/transporters">Cancelar</Link>
+                    </Button>
+                    <Button type="submit" disabled={processing} className="h-10 bg-[#1B6272] px-5 text-white hover:bg-[#164E5B]">
+                        {processing ? 'Guardando…' : isEdit ? 'Actualizar transportista' : 'Registrar transportista'}
+                    </Button>
                 </div>
             </div>
         </form>

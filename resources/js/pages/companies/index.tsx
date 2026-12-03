@@ -47,6 +47,7 @@ export default function CompaniesIndex() {
     const canCreate = permissions.includes('companies.create');
     const canUpdate = permissions.includes('companies.edit');
     const canDeactivate = permissions.includes('companies.deactivate');
+    const canActivate = permissions.includes('companies.activate');
     const { search, setSearch, status, setStatus, hasFilters } = useListFilters<StatusFilter>('/companies', filters);
 
     return (
@@ -187,9 +188,8 @@ export default function CompaniesIndex() {
                                         {/* Acciones */}
                                         <td>
                                             <RowActions
-                                                viewHref={`/companies/${c.id}`}
                                                 editHref={
-                                                    canUpdate
+                                                    c.active && canUpdate
                                                         ? `/companies/${c.id}/edit`
                                                         : undefined
                                                 }
@@ -198,9 +198,17 @@ export default function CompaniesIndex() {
                                                         ? `/companies/${c.id}`
                                                         : undefined
                                                 }
+                                                activateHref={
+                                                    !c.active && canActivate
+                                                        ? `/companies/${c.id}/activate`
+                                                        : undefined
+                                                }
                                                 confirmTitle="¿Dar de baja a la empresa?"
                                                 confirmMessage="Al dar de baja esta empresa, también se desactivará la cuenta de su usuario asociado. Sus contratos, destinatarios y envíos se conservarán. No se eliminará el historial."
                                                 confirmButtonText="Confirmar baja"
+                                                activateTitle="¿Activar la empresa?"
+                                                activateMessage="Al activar esta empresa, también se reactivará la cuenta de su usuario asociado y podrá volver a ingresar a la plataforma. Sus contratos, destinatarios y envíos se mantienen como estaban."
+                                                activateButtonText="Confirmar activación"
                                             />
                                         </td>
                                     </tr>

@@ -1,5 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { Truck } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { PackageCheck, Truck, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
 import FlashMessage from '@/components/flash-message';
@@ -26,6 +26,7 @@ import type { Paginated } from '@/types/pagination';
 
 type Status = 'assigned' | 'in_transit' | 'delivered' | 'returned';
 type StatusFilter = 'all' | Status;
+type ReturnStatus = 'pending' | 'approved' | 'rejected' | 'completed';
 
 type Shipment = {
     id: number;
@@ -37,6 +38,8 @@ type Shipment = {
     size: string;
     cargo_type: string;
     status: Status;
+    delivered_at: string | null;
+    return_status: ReturnStatus | null;
 };
 
 type PageProps = {
@@ -106,9 +109,7 @@ function StartShipmentDialog({ shipment }: { shipment: Shipment }) {
             <DialogContent className="w-[calc(100%-2rem)] rounded-xl">
                 <DialogHeader>
                     <DialogTitle>Salir a entregar {shipment.code}</DialogTitle>
-                    <DialogDescription>
-                        El envío pasará a En camino y la empresa y el gerente podrán ver su avance.
-                    </DialogDescription>
+                    <DialogDescription>El envío pasará a En camino y la empresa y el gerente podrán ver su avance.</DialogDescription>
                 </DialogHeader>
 
                 <DialogFooter className="gap-2 sm:space-x-0">
@@ -118,12 +119,7 @@ function StartShipmentDialog({ shipment }: { shipment: Shipment }) {
                         </Button>
                     </DialogClose>
 
-                    <Button
-                        type="button"
-                        className="bg-brand text-white hover:bg-brand-dark"
-                        onClick={confirm}
-                        disabled={processing}
-                    >
+                    <Button type="button" className="bg-brand hover:bg-brand-dark text-white" onClick={confirm} disabled={processing}>
                         {processing ? 'Guardando…' : 'Confirmar salida'}
                     </Button>
                 </DialogFooter>
@@ -135,7 +131,9 @@ function StartShipmentDialog({ shipment }: { shipment: Shipment }) {
 export default function AssignedShipmentsIndex() {
     const { shipments, filters, flash, auth } = usePage<PageProps>().props;
     const permissions = auth.user?.permissions ?? [];
-    const canStart = permissions.includes('shipments.update_status');
+    const canUpdateStatus = permissions.includes('shipments.update_status');
+    const canRequestReturn = permissions.includes('shipments.request_return');
+    const hasOpenReturn = (s: Shipment) => s.return_status === 'pending' || s.return_status === 'approved';
     const { search, setSearch, status, setStatus, hasFilters } = useListFilters<StatusFilter>('/assigned-shipments', filters);
 
     return (
@@ -146,18 +144,12 @@ export default function AssignedShipmentsIndex() {
                 <PageHeader
                     eyebrow="Transportista"
                     title="Mis envíos"
-                    description="Consulta los envíos que tienes asignados y avisa cuando salgas a entregarlos."
+                    description="Consulta tus envíos, registra las salidas y revisa las entregas realizadas."
                 />
 
-                <FlashMessage
-                    message={flash?.success}
-                    type="success"
-                />
+                <FlashMessage message={flash?.success} type="success" />
 
-                <FlashMessage
-                    message={flash?.error}
-                    type="error"
-                />
+                <FlashMessage message={flash?.error} type="error" />
 
                 {/* Filtros */}
                 <div className="flex flex-wrap items-start gap-4">
@@ -165,12 +157,7 @@ export default function AssignedShipmentsIndex() {
                         <Label htmlFor="search" className="text-xs">
                             Buscar envío
                         </Label>
-                        <Input
-                            id="search"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Código, empresa o destinatario"
-                        />
+                        <Input id="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Código, empresa o destinatario" />
                     </div>
 
                     <div className="grid w-full gap-1.5 sm:w-48">
@@ -193,7 +180,7 @@ export default function AssignedShipmentsIndex() {
                 </div>
 
                 {/* Tabla */}
-                <div className="rounded-xl border bg-card">
+                <div className="bg-card rounded-xl border">
                     <h2 className="px-5 py-4 text-sm font-semibold">Envíos asignados</h2>
 
                     <div className="overflow-x-auto">
@@ -205,6 +192,7 @@ export default function AssignedShipmentsIndex() {
                                     <th>Destinatario</th>
                                     <th>Paquete</th>
                                     <th>Estado</th>
+                                    <th>Fecha de entrega</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
@@ -212,10 +200,8 @@ export default function AssignedShipmentsIndex() {
                             <tbody>
                                 {shipments.data.length === 0 && (
                                     <tr>
-                                        <td colSpan={6} className="empty">
-                                            {hasFilters
-                                                ? 'No se encontraron envíos con esos filtros.'
-                                                : 'Aún no tienes envíos asignados.'}
+                                        <td colSpan={7} className="empty">
+                                            {hasFilters ? 'No se encontraron envíos con esos filtros.' : 'Aún no tienes envíos asignados.'}
                                         </td>
                                     </tr>
                                 )}
@@ -231,16 +217,14 @@ export default function AssignedShipmentsIndex() {
                                         {/* Destinatario */}
                                         <td>
                                             <div className="font-medium">{s.recipient ?? '—'}</div>
-                                            <div className="text-xs text-muted-foreground">{s.address}</div>
-                                            <div className="text-xs text-muted-foreground">{s.contact}</div>
+                                            <div className="text-muted-foreground text-xs">{s.address}</div>
+                                            <div className="text-muted-foreground text-xs">{s.contact}</div>
                                         </td>
 
                                         {/* Paquete */}
                                         <td>
                                             <div>{sizeLabel[s.size] ?? s.size}</div>
-                                            <div className="text-xs text-muted-foreground">
-                                                {cargoLabel[s.cargo_type] ?? s.cargo_type}
-                                            </div>
+                                            <div className="text-muted-foreground text-xs">{cargoLabel[s.cargo_type] ?? s.cargo_type}</div>
                                         </td>
 
                                         {/* Estado */}
@@ -250,9 +234,59 @@ export default function AssignedShipmentsIndex() {
                                             </Badge>
                                         </td>
 
+                                        {/* Fecha de entrega */}
+                                        <td className="text-muted-foreground text-sm whitespace-nowrap">
+                                            {s.delivered_at
+                                                ? new Intl.DateTimeFormat('es-SV', {
+                                                      dateStyle: 'medium',
+                                                      timeStyle: 'short',
+                                                  }).format(new Date(s.delivered_at))
+                                                : '—'}
+                                        </td>
+
                                         {/* Acciones */}
                                         <td>
-                                            {s.status === 'assigned' && canStart ? <StartShipmentDialog shipment={s} /> : '—'}
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {s.status === 'assigned' && canUpdateStatus && <StartShipmentDialog shipment={s} />}
+
+                                                {s.status === 'in_transit' && (
+                                                    <>
+                                                        {hasOpenReturn(s) ? (
+                                                            <Badge variant="outline" className="text-amber-700 dark:text-amber-400">
+                                                                {s.return_status === 'approved' ? 'Devolución aprobada' : 'Devolución solicitada'}
+                                                            </Badge>
+                                                        ) : (
+                                                            <>
+                                                                {canUpdateStatus && (
+                                                                    <Button asChild size="sm" variant="outline">
+                                                                        <Link href={`/assigned-shipments/${s.id}/deliver`}>
+                                                                            <PackageCheck aria-hidden="true" />
+                                                                            Registrar entrega
+                                                                        </Link>
+                                                                    </Button>
+                                                                )}
+
+                                                                {canRequestReturn && (
+                                                                    <Button asChild size="sm" variant="outline">
+                                                                        <Link href={`/assigned-shipments/${s.id}/return`}>
+                                                                            <Undo2 aria-hidden="true" />
+                                                                            Solicitar devolución
+                                                                        </Link>
+                                                                    </Button>
+                                                                )}
+                                                            </>
+                                                        )}
+
+                                                        {s.return_status === 'rejected' && (
+                                                            <span className="text-muted-foreground text-xs">Devolución rechazada</span>
+                                                        )}
+                                                    </>
+                                                )}
+
+                                                {(s.status === 'delivered' || s.status === 'returned') && (
+                                                    <span className="text-muted-foreground">—</span>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

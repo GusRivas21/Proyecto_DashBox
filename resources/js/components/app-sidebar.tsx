@@ -45,8 +45,12 @@ type PageProps = {
     auth: {
         user: {
             permissions: string[];
+            roles?: string[];
+            name?: string;
         } | null;
     };
+    profile?: { name: string; role: string; location: string | null };
+    transporter?: { zone: string | null };
 };
 
 const mainNavItems: SidebarNavItem[] = [
@@ -88,9 +92,9 @@ const mainNavItems: SidebarNavItem[] = [
     },
     {
         title: 'Auditoría',
-        url: '/audit',
-        icon: ClipboardCheck,
-        permission: 'audit.view',
+        url: '/audit-logs',
+        icon:ClipboardCheck,
+        permission: 'audit-logs.view',
     },
     {
         title: 'Vehículos',
@@ -111,7 +115,7 @@ const mainNavItems: SidebarNavItem[] = [
         permission: 'unassignedShipments.view',
     },
     {
-        title: 'Mis envios pendientes',
+        title: 'Envíos asignados',
         url: '/assigned-shipments',
         icon: PackageSearch,
         permission: 'assignedShipments.view',
@@ -135,7 +139,7 @@ const mainNavItems: SidebarNavItem[] = [
         permission: 'shipments.view',
     },
     {
-        title: 'Entregas',
+        title: 'Entregas registradas',
         url: '/deliveries',
         icon: PackageCheck,
         permission: 'deliveries.view',
@@ -160,6 +164,16 @@ export function AppSidebar() {
     const { url, props } = usePage<PageProps>();
 
     const permissions = props.auth.user?.permissions ?? [];
+    const roles = props.auth.user?.roles ?? [];
+    const roleLabels: Record<string, string> = {
+        administrator: 'Administrador',
+        manager: 'Gerente de zona',
+        company: 'Empresa cliente',
+        transporter: 'Transportista',
+    };
+    const role = ['administrator', 'manager', 'company', 'transporter'].find((value) => roles.includes(value)) ?? roles[0] ?? '';
+    const identity = props.profile;
+    const location = identity?.location ?? (role === 'administrator' ? 'Operaciones generales' : role === 'transporter' ? (props.transporter?.zone ?? 'Zona no asignada') : role ? 'Zona no asignada' : '');
 
     const filteredNavItems = mainNavItems.filter((item) =>
         permissions.includes(item.permission)
@@ -202,18 +216,18 @@ export function AppSidebar() {
                         <SidebarMenu>
                             <SidebarMenuItem>
                                 <SidebarMenuButton
-                                    tooltip="Administrador"
+                                    tooltip={identity?.role ?? roleLabels[role] ?? 'DashBox'}
                                     className={adminButtonClass}
                                 >
                                     <Users className="!size-5 group-data-[collapsible=icon]:!size-4" />
 
                                     <div className="flex flex-col gap-0.5">
                                         <span className="text-sm font-semibold">
-                                            Administrador
+                                            {identity?.role ?? roleLabels[role] ?? 'Cuenta DashBox'}
                                         </span>
 
                                         <span className="text-[11px] text-sidebar-foreground/60">
-                                            Operaciones generales
+                                            {location}
                                         </span>
                                     </div>
                                 </SidebarMenuButton>
@@ -264,6 +278,12 @@ export function AppSidebar() {
 
             {/* ADMINISTRACIÓN DEL USUARIO */}
             <SidebarFooter className="mt-auto border-t border-sidebar-border px-4 py-4 group-data-[collapsible=icon]:px-2">
+                {role === 'transporter' && (
+                    <div className="mb-3 px-2 text-sidebar-foreground/50 group-data-[collapsible=icon]:hidden">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider">Transportista</p>
+                        <p className="mt-1 text-[11px]">Solo tus envíos asignados</p>
+                    </div>
+                )}
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

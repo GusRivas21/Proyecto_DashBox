@@ -13,22 +13,34 @@ use App\Http\Controllers\ShipmentReturnController;
 use App\Http\Controllers\EmergencyShipmentController;
 use App\Http\Controllers\TransporterController;
 use App\Http\Controllers\AssignedShipmentController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\VehicleController;
 
 Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     // Los permisos de estos resources van en cada controller (HasMiddleware)
     Route::resource('companies', CompanyController::class);
+    Route::patch('companies/{company}/activate', [CompanyController::class, 'activate'])
+    ->name('companies.activate');
     Route::resource('managers', ManagerController::class);
+    Route::patch('managers/{manager}/activate', [ManagerController::class, 'activate'])
+    ->name('managers.activate');
     Route::resource('contracts', ContractController::class);
+    Route::patch('contracts/{contract}/cancel',[ContractController::class, 'cancel'])->name('contracts.cancel');
+    Route::resource('contracts',ContractController::class)->except(['show']);
+
     Route::resource('recipients', RecipientController::class);
+    Route::patch('recipients/{recipient}/activate', [RecipientController::class, 'activate'])
+    ->name('recipients.activate');
     Route::resource('shipments', ShipmentController::class);
+
+    Route::resource('vehicles', VehicleController::class)->except(['show']);
 
     // Emergencias
     Route::middleware('can:emergency.view')->group(function () {
@@ -65,11 +77,49 @@ Route::middleware(['auth'])->group(function () {
             ->middleware('can:reports.generate')->name('reports.export');
     });
 
-    // Envíos asignados al transportista
+         // Envíos asignados al transportista (los permisos van en AssignedShipmentController)
     Route::get('assigned-shipments', [AssignedShipmentController::class, 'index'])
-        ->middleware('can:assignedShipments.view')
         ->name('assigned-shipments.index');
 
+    Route::get('assigned-shipments/{shipment}', [AssignedShipmentController::class, 'show'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.show');
+
+    // Salir a entregar (Asignado → En camino)
+    Route::patch('assigned-shipments/{shipment}', [AssignedShipmentController::class, 'update'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.update');
+
+    // Registrar entrega (En camino → Entregado, con prueba de entrega)
+    Route::get('assigned-shipments/{shipment}/deliver', [AssignedShipmentController::class, 'createDelivery'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.deliver.create');
+
+    Route::post('assigned-shipments/{shipment}/deliver', [AssignedShipmentController::class, 'deliver'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.deliver');
+
+    // Historial propio del transportista
+    Route::get('deliveries', [AssignedShipmentController::class, 'deliveries'])
+        ->name('deliveries.index');
+
+    Route::get('deliveries/{shipment}', [AssignedShipmentController::class, 'delivery'])
+        ->whereNumber('shipment')
+        ->name('deliveries.show');
+
+    // Imagen de la prueba de entrega (disco privado, solo el transportista dueño)
+    Route::get('deliveries/{shipment}/proof', [AssignedShipmentController::class, 'proof'])
+        ->whereNumber('shipment')
+        ->name('deliveries.proof');
+
+        // Solicitar devolución al gerente (envío En camino)
+    Route::get('assigned-shipments/{shipment}/return', [AssignedShipmentController::class, 'createReturn'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.return.create');
+
+    Route::post('assigned-shipments/{shipment}/return', [AssignedShipmentController::class, 'storeReturn'])
+        ->whereNumber('shipment')
+        ->name('assigned-shipments.return.store');
     // Conductores
     Route::resource('transporters', TransporterController::class)
         ->only(['index', 'create', 'store', 'edit', 'update'])
@@ -77,6 +127,9 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('can:transporters.view')
         ->middlewareFor(['create', 'store'], 'can:transporters.create')
         ->middlewareFor(['edit', 'update'], 'can:transporters.edit');
+
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 });
 
 require __DIR__.'/settings.php';

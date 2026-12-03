@@ -178,7 +178,6 @@ export default function ShipmentsIndex() {
                         <table className="data-table">
                             <thead>
                                 <tr>
-                                    <th>Envío</th>
                                     <th>Destinatario</th>
                                     <th>Tamaño</th>
                                     <th>Naturaleza</th>
@@ -201,9 +200,6 @@ export default function ShipmentsIndex() {
 
                                 {shipments.data.map((s) => (
                                     <tr key={s.id}>
-                                        {/* Envío */}
-                                        <td className="font-semibold">#{s.id}</td>
-
                                         {/* Destinatario */}
                                         <td>{s.recipient ?? '—'}</td>
 

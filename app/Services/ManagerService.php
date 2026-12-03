@@ -9,17 +9,30 @@ use Illuminate\Support\Facades\DB;
 
 class ManagerService
 {
-    public function paginate(int $perPage = 10): LengthAwarePaginator
+    public function paginate(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
+        $search = trim($filters['search'] ?? '');
+        $status = $filters['status'] ?? 'all';
+
         return Manager::query()
             ->with([
                 'user' => fn ($query) => $query->withTrashed()->select('id', 'name', 'email'),
                 'zone:id,department,district',
             ])
             ->withTrashed()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->whereRaw("CONCAT(first_name, ' ', last_name) like ?", ["%{$search}%"])
+                        ->orWhere('national_id', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($u) => $u->withTrashed()->where('email', 'like', "%{$search}%"));
+                });
+            })
+            ->when($status === 'active', fn ($query) => $query->whereNull('deleted_at'))
+            ->when($status === 'inactive', fn ($query) => $query->whereNotNull('deleted_at'))
             ->orderBy('first_name')
             ->orderBy('last_name')
-            ->paginate($perPage);
+            ->paginate($perPage)
+            ->withQueryString();
     }
 
     public function find(int $id): Manager
@@ -70,6 +83,24 @@ class ManagerService
                 'national_id' => $data['national_id'],
                 'phone' => $data['phone'],
             ]);
+        });
+    }
+
+    public function activate(int $id): Manager
+    {
+        return DB::transaction(function () use ($id) {
+            $manager = Manager::withTrashed()
+                ->with(['user' => fn ($q) => $q->withTrashed()])
+                ->findOrFail($id);
+
+            if (! $manager->trashed()) {
+                throw new DomainException('El gerente ya está activo.');
+            }
+
+            $manager->restore();
+            $manager->user?->restore();
+
+            return $manager;
         });
     }
 }

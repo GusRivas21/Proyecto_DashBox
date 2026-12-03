@@ -1,6 +1,9 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
+import type { SubmitEvent } from 'react';
+import { useEffect } from 'react';
 
+import InputError from '@/components/input-error';
 import PageHeader from '@/components/page-header';
 import Pagination from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/pagination';
+import { Label, Input } from 'react-aria-components';
 
 const reportViews = {
     deliveries: 'Historial de entregas',
@@ -15,6 +19,8 @@ const reportViews = {
 } as const;
 
 type ReportView = keyof typeof reportViews;
+type Filters = { date_from: string; date_to: string; company_id: string; driver_id: string };
+type FilterOption = { id: number; name: string };
 
 type Shipment = {
     code: string;
@@ -33,6 +39,9 @@ type PageProps = {
     view: ReportView;
     zone: string | null;
     canExport: boolean;
+    filters: Filters;
+    companies: FilterOption[];
+    drivers: FilterOption[];
 };
 
 function formatDate(value: string | null) {
@@ -40,11 +49,33 @@ function formatDate(value: string | null) {
 }
 
 export default function ShipmentReportsIndex() {
-    const { shipments, view, zone, canExport } = usePage<PageProps>().props;
+    const { shipments, view, zone, canExport, filters, companies, drivers } = usePage<PageProps>().props;
+    const { data, setData, get, processing, errors } = useForm<Filters>(filters);
+    useEffect(() => {
+        setData(filters);
+    }, [filters.date_from, filters.date_to, filters.company_id, filters.driver_id, setData, filters]);
     const history = view === 'deliveries';
     const title = reportViews[view];
     const allZones = zone === null;
     const countLabel = history ? 'entrega' : 'envío';
+    const submitFilters = (event: SubmitEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        get('/reports?view=deliveries', { preserveState: true, preserveScroll: true, replace: true });
+    };
+    const clearFilters = () => {
+        setData({ date_from: '', date_to: '', company_id: '', driver_id: '' });
+        router.get('/reports', { view: 'deliveries' }, { preserveState: true, preserveScroll: true, replace: true });
+    };
+    const historyUrl = new URLSearchParams({ view: 'deliveries' });
+    Object.entries(filters).forEach(([key, value]) => {
+        if (value) historyUrl.set(key, value);
+    });
+    const exportUrl = new URLSearchParams({ view });
+    if (history) {
+        Object.entries(filters).forEach(([key, value]) => {
+            if (value) exportUrl.set(key, value);
+        });
+    }
 
     return (
         <AppLayout breadcrumbs={[{ title: 'Reportes e historial', href: '/reports' }]}>
@@ -64,7 +95,7 @@ export default function ShipmentReportsIndex() {
                         {Object.entries(reportViews).map(([key, label]) => (
                             <Link
                                 key={key}
-                                href={`/reports?view=${key}`}
+                                href={key === 'deliveries' ? `/reports?${historyUrl.toString()}` : `/reports?view=${key}`}
                                 aria-current={view === key ? 'page' : undefined}
                                 className={cn(
                                     'focus-visible:ring-ring rounded-md border px-3 py-1.5 text-sm font-medium focus-visible:ring-2 focus-visible:outline-hidden',
@@ -79,13 +110,46 @@ export default function ShipmentReportsIndex() {
                     </nav>
                     {canExport && (
                         <Button asChild variant="outline" size="sm">
-                            <a href={`/reports/export?view=${view}`}>
+                            <a href={`/reports/export?${exportUrl.toString()}`}>
                                 <Download aria-hidden="true" />
                                 Descargar Excel
                             </a>
                         </Button>
                     )}
                 </div>
+
+                {history && (
+                    <form onSubmit={submitFilters} className="bg-card grid gap-4 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="delivery-date-from">Desde</Label>
+                            <Input id="delivery-date-from" type="date" value={data.date_from} max={data.date_to || undefined} onChange={(event) => setData('date_from', event.target.value)} aria-invalid={!!errors.date_from} />
+                            <InputError message={errors.date_from} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="delivery-date-to">Hasta</Label>
+                            <Input id="delivery-date-to" type="date" value={data.date_to} min={data.date_from || undefined} onChange={(event) => setData('date_to', event.target.value)} aria-invalid={!!errors.date_to} />
+                            <InputError message={errors.date_to} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="delivery-company">Empresa cliente</Label>
+                            <select id="delivery-company" className="filter-select" value={data.company_id} onChange={(event) => setData('company_id', event.target.value)}>
+                                <option value="">Todas las empresas</option>
+                                {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+                            </select>
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="delivery-driver">Transportista</Label>
+                            <select id="delivery-driver" className="filter-select" value={data.driver_id} onChange={(event) => setData('driver_id', event.target.value)}>
+                                <option value="">Todos los transportistas</option>
+                                {drivers.map((driver) => <option key={driver.id} value={driver.id}>{driver.name}</option>)}
+                            </select>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            <Button type="submit" disabled={processing}>Filtrar</Button>
+                            <Button type="button" variant="outline" onClick={clearFilters}>Limpiar</Button>
+                        </div>
+                    </form>
+                )}
 
                 <section aria-label={title} className="bg-card rounded-xl border">
                     <p className="px-5 py-4 text-sm font-medium tabular-nums" aria-live="polite">

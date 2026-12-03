@@ -54,13 +54,14 @@ function hu10Manager(Manager $reference, int $zone): Manager
 
 function hu10Correction(Shipment $shipment, array $changes = []): array
 {
-    $shipment = $shipment->fresh();
+    $service = app(EmergencyShipmentService::class);
+    $shipment = $service->find(null, $shipment->id);
 
     return [
         'recipient_id' => $shipment->recipient_id,
         'address' => $shipment->deliveryAddress(),
         'status' => $shipment->status,
-        'version' => app(EmergencyShipmentService::class)->version($shipment),
+        'version' => $service->version($shipment),
         ...$changes,
     ];
 }
@@ -94,7 +95,8 @@ test('admins can search all zones and managers can edit shipments handled by pee
     $this->patch(route('emergency.update', $remote), hu10Correction($remote, ['address' => 'Dirección segunda zona']))
         ->assertRedirect(route('emergency.edit', $remote));
     expect($remote->refresh()->delivery_address)->toBe('Dirección segunda zona');
-    $this->assertDatabaseCount('audit_logs', 2);
+    expect($local->auditLogs()->count())->toBe(2)
+        ->and($remote->auditLogs()->count())->toBe(2);
 });
 
 test('a correction updates only one shipment and audits the full old and new values', function () {
@@ -115,10 +117,10 @@ test('a correction updates only one shipment and audits the full old and new val
     expect($other->fresh()->deliveryAddress())->toBe('Calle Original');
     expect($replacement->refresh()->address)->toBe('Dirección de su ficha');
 
-    $entry = $shipment->auditLogs()->sole();
+    $entry = $shipment->auditLogs()->latest('id')->firstOrFail();
     expect($entry->user_id)->toBe($this->manager->id);
     expect($entry->logged_at->format('Y-m-d H:i'))->toBe(now()->format('Y-m-d H:i'));
-    expect($entry->changes)->toBe([
+    expect($entry->changes)->toEqual([
         'recipient' => ['before' => "#{$previous->id} · Claudia Pineda", 'after' => "#{$replacement->id} · Nuevo Destinatario"],
         'address' => ['before' => 'Calle Original', 'after' => $address],
         'status' => ['before' => 'registered', 'after' => 'cancelled'],
@@ -135,7 +137,58 @@ test('a correction updates only one shipment and audits the full old and new val
         ->assertUnprocessable()
         ->assertJsonValidationErrors('version');
     $this->patch(route('emergency.update', $shipment), hu10Correction($shipment))->assertRedirect();
-    $this->assertDatabaseCount('audit_logs', 1);
+    expect($shipment->auditLogs()->count())->toBe(2);
+});
+
+test('emergency edits validate and audit package corrections without replacing the recipient', function () {
+    $shipment = hu10Shipment($this->company, $this->manager);
+    $update = route('emergency.update', $shipment);
+    $edit = route('emergency.edit', $shipment);
+    $this->actingAs($this->manager->user);
+    $payload = hu10Correction($shipment, ['size' => 'large', 'cargo_type' => 'fragile']);
+
+    $this->patchJson($update, [...$payload, 'size' => 'unknown', 'cargo_type' => 'unknown'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['size', 'cargo_type']);
+    expect($shipment->auditLogs()->count())->toBe(1);
+
+    // A classification change must invalidate the version even within the same timestamp.
+    DB::table('shipments')->where('id', $shipment->id)->update(['size' => 'medium']);
+    $this->patchJson($update, $payload)->assertUnprocessable()->assertJsonValidationErrors('version');
+
+    $this->patch($update, hu10Correction($shipment, ['size' => 'large', 'cargo_type' => 'fragile']))
+        ->assertRedirect($edit)->assertSessionHas('success');
+    $this->get($edit)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('shipment.recipient_id', $shipment->recipient_id)
+        ->where('shipment.address', 'Calle Original')
+        ->where('shipment.status', 'registered')
+        ->where('shipment.size', 'large')
+        ->where('shipment.cargo_type', 'fragile')
+        ->where('audit.data.0.changes.size.before', 'medium')
+        ->where('audit.data.0.changes.size.after', 'large')
+        ->where('audit.data.0.changes.cargo_type.before', 'neutral')
+        ->where('audit.data.0.changes.cargo_type.after', 'fragile'));
+    expect($shipment->auditLogs()->count())->toBe(2);
+});
+
+test('a historical shipment can keep its inactive recipient but cannot use another inactive recipient', function () {
+    $shipment = hu10Shipment($this->company, $this->manager, 'delivered');
+    $recipientId = $shipment->recipient_id;
+    $shipment->recipient->delete();
+    $other = $this->company->recipients()->create(['name' => 'Otro dado de baja', 'address' => 'Otra dirección']);
+    $other->delete();
+    $edit = route('emergency.edit', $shipment);
+    $update = route('emergency.update', $shipment);
+    $this->actingAs($this->admin->user);
+
+    $this->get($edit)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('shipment.recipient', 'Claudia Pineda')
+        ->where('shipment.address', 'Calle Original'));
+    $payload = hu10Correction($shipment, ['size' => 'medium']);
+    $this->patchJson($update, [...$payload, 'recipient_id' => $other->id])
+        ->assertUnprocessable()->assertJsonValidationErrors('recipient_id');
+    $this->patch($update, $payload)->assertRedirect($edit);
+    expect($shipment->refresh()->recipient_id)->toBe($recipientId);
+    expect($shipment->size)->toBe('medium');
 });
 
 test('state corrections respect assignment, evidence, and the return workflow', function () {
@@ -160,7 +213,7 @@ test('state corrections respect assignment, evidence, and the return workflow', 
     expect($shipment->refresh()->status)->toBe('delivered');
     $this->patchJson($url, hu10Correction($shipment, ['status' => 'registered']))
         ->assertUnprocessable()->assertJsonValidationErrors('status');
-    $this->assertDatabaseCount('audit_logs', 2);
+    expect($shipment->auditLogs()->count())->toBe(4);
 });
 
 test('companies and transporters cannot access emergency edits and an inactive manager cannot save', function () {
@@ -181,7 +234,7 @@ test('companies and transporters cannot access emergency edits and an inactive m
     $this->manager->delete();
     $this->actingAs($managerUser)->get($edit)->assertForbidden();
     $this->patchJson($update, $payload)->assertForbidden();
-    $this->assertDatabaseCount('audit_logs', 0);
+    expect($shipment->auditLogs()->count())->toBe(1);
 });
 
 test('a recipient from another company is rejected and a failed audit rolls back the correction', function () {
@@ -194,12 +247,12 @@ test('a recipient from another company is rejected and a failed audit rolls back
 
     $this->actingAs($this->admin->user)->patchJson(route('emergency.update', $shipment), hu10Correction($shipment, ['recipient_id' => $recipient->id]))
         ->assertUnprocessable()->assertJsonValidationErrors('recipient_id');
-    DB::statement('ALTER TABLE audit_logs ADD CHECK (changes IS NULL)');
+    DB::statement("ALTER TABLE audit_logs ADD CHECK (change_description <> 'Edición de emergencia del envío')");
 
     $this->from(route('emergency.edit', $shipment))->patch(route('emergency.update', $shipment), hu10Correction($shipment, ['address' => 'No debe guardarse']))
         ->assertRedirect(route('emergency.edit', $shipment))
         ->assertSessionHas('error')
         ->assertSessionMissing('success');
     expect($shipment->fresh()->deliveryAddress())->toBe('Calle Original');
-    $this->assertDatabaseCount('audit_logs', 0);
+    expect($shipment->auditLogs()->count())->toBe(1);
 });

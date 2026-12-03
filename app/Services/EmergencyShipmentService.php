@@ -49,7 +49,7 @@ class EmergencyShipmentService
         return Shipment::query()
             ->with([
                 'company' => fn ($query) => $query->withTrashed()->select('id', 'name'),
-                'recipient:id,name,address',
+                'recipient' => fn ($query) => $query->withTrashed()->select('id', 'name', 'address', 'deleted_at'),
                 'manager' => fn ($query) => $query->withTrashed()->select('id', 'zone_id')->with('zone:id,district'),
             ])
             ->when($manager, fn (Builder $query) => $query->whereHas(
@@ -67,7 +67,7 @@ class EmergencyShipmentService
                     ? filter_var($matches[1], FILTER_VALIDATE_INT)
                     : false;
                 $query->where(function (Builder $matches) use ($search, $id) {
-                    $matches->whereHas('recipient', fn ($recipient) => $recipient->where('name', 'ilike', "%{$search}%"))
+                    $matches->whereHas('recipient', fn ($recipient) => $recipient->withTrashed()->where('name', 'ilike', "%{$search}%"))
                         ->orWhereHas('company', fn ($company) => $company->withTrashed()->where('name', 'ilike', "%{$search}%"));
 
                     if ($id !== false) {
@@ -129,6 +129,7 @@ class EmergencyShipmentService
     {
         return hash('sha256', serialize([
             $shipment->id, $shipment->recipient_id, $shipment->delivery_address, $shipment->recipient?->address, $shipment->recipient?->name,
+            $shipment->recipient?->getRawOriginal('deleted_at'), $shipment->size, $shipment->cargo_type,
             $shipment->status, $shipment->manager_id, $shipment->driver_id, $shipment->getRawOriginal('updated_at'),
         ]));
     }
@@ -139,7 +140,7 @@ class EmergencyShipmentService
             $shipment = Shipment::query()->lockForUpdate()->findOrFail($shipmentId);
             $this->manager($user, $shipment);
 
-            $recipients = Recipient::query()->where('company_id', $shipment->company_id)
+            $recipients = Recipient::withTrashed()->where('company_id', $shipment->company_id)
                 ->whereKey([$shipment->recipient_id, (int) $data['recipient_id']])
                 ->orderBy('id')->sharedLock()->get()->keyBy('id');
             $previousRecipient = $recipients->get($shipment->recipient_id);
@@ -149,8 +150,8 @@ class EmergencyShipmentService
             if (! hash_equals($this->version($shipment), $data['version'])) {
                 throw ValidationException::withMessages(['version' => 'El envío cambió desde que lo abriste. Recarga la edición para ver los datos actuales.']);
             }
-            if (! $recipient) {
-                throw ValidationException::withMessages(['recipient_id' => 'Selecciona un destinatario de la empresa del envío.']);
+            if (! $recipient || ($recipient->trashed() && $recipient->id !== $shipment->recipient_id)) {
+                throw ValidationException::withMessages(['recipient_id' => 'Selecciona un destinatario activo de la empresa del envío.']);
             }
             if (! in_array($data['status'], $this->statuses($shipment, true), true)) {
                 throw ValidationException::withMessages(['status' => 'El estado solicitado no cumple las reglas de entrega para este envío.']);
@@ -159,11 +160,15 @@ class EmergencyShipmentService
             $before = [
                 'recipient' => $previousRecipient ? "#{$previousRecipient->id} · {$previousRecipient->name}" : null,
                 'address' => $shipment->deliveryAddress(),
+                'size' => $shipment->size,
+                'cargo_type' => $shipment->cargo_type,
                 'status' => $shipment->status,
             ];
             $after = [
                 'recipient' => "#{$recipient->id} · {$recipient->name}",
                 'address' => $data['address'],
+                'size' => $data['size'] ?? $shipment->size,
+                'cargo_type' => $data['cargo_type'] ?? $shipment->cargo_type,
                 'status' => $data['status'],
             ];
 
@@ -178,11 +183,17 @@ class EmergencyShipmentService
                 return false;
             }
 
-            $shipment->fill(['recipient_id' => $recipient->id, 'status' => $data['status']]);
+            $shipment->fill([
+                'recipient_id' => $recipient->id,
+                'size' => $after['size'],
+                'cargo_type' => $after['cargo_type'],
+                'status' => $after['status'],
+            ]);
             if (isset($changes['address']) || isset($changes['recipient'])) {
                 $shipment->delivery_address = $data['address'] === $recipient->address ? null : $data['address'];
             }
-            $saved = $shipment->save();
+            // This transaction records the emergency-specific audit entry below.
+            $saved = $shipment->saveQuietly();
             if (! $saved || ! $shipment->auditLogs()->create([
                 'user_id' => $user->id,
                 'logged_at' => now(),

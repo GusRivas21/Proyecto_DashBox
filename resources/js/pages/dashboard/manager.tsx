@@ -69,7 +69,7 @@ export default function ManagerDashboard() {
                                     <td>{shipment.company ?? '—'}</td>
                                     <td>{shipment.recipient ?? '—'}</td>
                                     <td>
-                                        <Badge variant="outline" className="border-amber-500/30 bg-amber-50 text-amber-800">
+                                        <Badge variant="outline" className="status-pending">
                                             Pendiente
                                         </Badge>
                                     </td>

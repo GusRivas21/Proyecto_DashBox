@@ -27,7 +27,7 @@ export default function ShipmentSummary({
             <div className="flex items-center justify-between gap-3">
                 <h2 className="text-base font-semibold">Resumen del envío</h2>
 
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-400">
+                <span className="status-pending inline-flex items-center gap-1.5 rounded-[8px] border border-transparent px-3 py-1 text-xs font-medium">
                     <Clock className="h-3.5 w-3.5" />
                     Pendiente
                 </span>

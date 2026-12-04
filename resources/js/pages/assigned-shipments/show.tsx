@@ -23,8 +23,8 @@ type Shipment = {
 type PageProps = { shipment: Shipment };
 
 const statusStyles: Record<string, string> = {
-    assigned: 'border-cyan-500/30 bg-cyan-50 text-cyan-800',
-    in_transit: 'border-indigo-500/30 bg-indigo-50 text-indigo-800',
+    assigned: 'status-assigned',
+    in_transit: 'status-in-transit',
 };
 
 export default function AssignedShipmentShow() {

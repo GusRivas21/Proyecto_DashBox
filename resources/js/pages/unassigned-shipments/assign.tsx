@@ -75,7 +75,7 @@ export default function AssignShipment({ shipment, drivers }: PageProps) {
                 <div className="rounded-xl border bg-card p-6">
                     <div className="flex items-start justify-between">
                         <h2 className="text-2xl font-semibold">{shipment.code}</h2>
-                        <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-400">
+                        <span className="rounded-[8px] border border-transparent px-2.5 py-1 text-xs font-medium status-pending">
                             Pendiente
                         </span>
                     </div>

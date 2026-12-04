@@ -287,7 +287,7 @@ export default function ContractsIndex() {
 
                                             {/* Código y título */}
                                             <td>
-                                                <div className="font-semibold text-[#1B6272] dark:text-[#A9C6D3]">
+                                                <div className="font-semibold text-[#146477] dark:text-[#A9C6D3]">
                                                     {c.contract_number}
                                                 </div>
 

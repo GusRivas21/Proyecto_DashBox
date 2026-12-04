@@ -62,7 +62,7 @@ export default function VehicleForm({
             </section>
             <div className="flex flex-col-reverse gap-3 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
                 <Button type="button" variant="outline" className="h-10 px-5" asChild><Link href="/vehicles">Cancelar</Link></Button>
-                <Button type="submit" disabled={processing} className="h-10 bg-[#1B6272] px-5 text-white hover:bg-[#164E5B]">
+                <Button type="submit" disabled={processing} className="h-10 bg-[#146477] px-5 text-white hover:bg-[#112735]">
                     {processing ? 'Guardando…' : mode === 'edit' ? 'Guardar cambios' : 'Registrar camión'}
                 </Button>
             </div>

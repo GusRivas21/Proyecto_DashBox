@@ -154,7 +154,7 @@ export default function AuditLogsIndex({
 
                     <Button
                         type="submit"
-                        className="bg-[#1B6272] text-white hover:bg-[#164E5B]"
+                        className="bg-[#146477] text-white hover:bg-[#112735]"
                     >
                         <Search className="h-4 w-4" />
                         Buscar
@@ -229,7 +229,7 @@ export default function AuditLogsIndex({
                                             {/* Envío */}
                                             <td>
                                                 {log.shipment_id ? (
-                                                    <span className="font-semibold text-[#1B6272] dark:text-[#A9C6D3]">
+                                                    <span className="font-semibold text-[#146477] dark:text-[#A9C6D3]">
                                                         #{log.shipment_id}
                                                     </span>
                                                 ) : (
@@ -247,7 +247,7 @@ export default function AuditLogsIndex({
                                                 {changes.length > 0 ? (
                                                     <details className="group">
 
-                                                        <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-[#1B6272] dark:text-[#A9C6D3]">
+                                                        <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-[#146477] dark:text-[#A9C6D3]">
                                                             Ver cambios
 
                                                             <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />

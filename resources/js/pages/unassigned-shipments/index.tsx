@@ -138,7 +138,7 @@ export default function UnassignedShipmentsIndex() {
 
                                         {/* Estado */}
                                         <td>
-                                            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-400">
+                                            <span className="rounded-[8px] border border-transparent px-2.5 py-1 text-xs font-medium status-pending">
                                                 Pendiente
                                             </span>
                                         </td>

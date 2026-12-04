@@ -60,12 +60,12 @@ const statusLabel: Record<Status, string> = {
 };
 
 const statusClass: Record<Status, string> = {
-    registered: 'text-amber-700 dark:text-amber-400',
-    assigned: 'text-blue-700 dark:text-blue-400',
-    in_transit: 'text-blue-700 dark:text-blue-400',
-    delivered: 'text-green-700 dark:text-green-400',
-    returned: 'text-muted-foreground',
-    cancelled: 'text-red-700 dark:text-red-400',
+    registered: 'status-pending',
+    assigned: 'status-assigned',
+    in_transit: 'status-in-transit',
+    delivered: 'status-delivered',
+    returned: 'status-returned',
+    cancelled: 'status-cancelled',
 };
 
 const date = (d: string) => d.split('-').reverse().join('/');

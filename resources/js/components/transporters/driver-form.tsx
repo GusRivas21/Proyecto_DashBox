@@ -370,7 +370,7 @@ export default function DriverForm({
                     <Button type="button" variant="outline" className="h-10 px-5" asChild>
                         <Link href="/transporters">Cancelar</Link>
                     </Button>
-                    <Button type="submit" disabled={processing} className="h-10 bg-[#1B6272] px-5 text-white hover:bg-[#164E5B]">
+                    <Button type="submit" disabled={processing} className="h-10 bg-[#146477] px-5 text-white hover:bg-[#112735]">
                         {processing ? 'Guardando…' : isEdit ? 'Actualizar transportista' : 'Registrar transportista'}
                     </Button>
                 </div>

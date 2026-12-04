@@ -100,7 +100,7 @@ export default function CreateCompany({ zones }: { zones: Zone[] }) {
             <div className="flex flex-col gap-8 p-6 lg:p-8">
                 {/* Encabezado */}
                 <div>
-                    <p className="text-[11px] font-semibold tracking-widest text-[#1B6272] uppercase dark:text-[#A9C6D3]">
+                    <p className="text-[11px] font-semibold tracking-widest text-[#146477] uppercase dark:text-[#A9C6D3]">
                         Administración general
                     </p>
 
@@ -259,7 +259,7 @@ export default function CreateCompany({ zones }: { zones: Zone[] }) {
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="h-11 bg-[#1B6272] px-6 text-white hover:bg-[#164E5B]"
+                            className="h-11 bg-[#146477] px-6 text-white hover:bg-[#112735]"
                         >
                             {processing && (
                                 <LoaderCircle className="h-4 w-4 animate-spin" />

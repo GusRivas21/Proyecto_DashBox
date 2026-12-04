@@ -64,7 +64,7 @@ export default function EditManager({ manager, zones }: { manager: Manager; zone
                     </div>
                     <div className="col-span-full flex justify-between border-t pt-5">
                         <Button type="button" variant="outline" asChild><Link href="/managers">Cancelar</Link></Button>
-                        <Button type="submit" disabled={processing} className="bg-[#1B6272] text-white hover:bg-[#164E5B]">
+                        <Button type="submit" disabled={processing} className="bg-[#146477] text-white hover:bg-[#112735]">
                             {processing && <LoaderCircle className="h-4 w-4 animate-spin" />} Guardar cambios
                         </Button>
                     </div>

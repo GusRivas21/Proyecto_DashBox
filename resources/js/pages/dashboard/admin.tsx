@@ -23,11 +23,11 @@ type PageProps = {
 };
 
 const statusStyles: Record<string, string> = {
-    registered: 'border-amber-500/30 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300',
-    assigned: 'border-cyan-500/30 bg-cyan-50 text-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-300',
-    in_transit: 'border-blue-500/30 bg-blue-50 text-blue-800 dark:bg-blue-950/30 dark:text-blue-300',
-    delivered: 'border-emerald-500/30 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300',
-    returned: 'border-violet-500/30 bg-violet-50 text-violet-800 dark:bg-violet-950/30 dark:text-violet-300',
+    registered: 'status-pending',
+    assigned: 'status-assigned',
+    in_transit: 'status-in-transit',
+    delivered: 'status-delivered',
+    returned: 'status-returned',
 };
 
 function formatDate(value: string | null) {

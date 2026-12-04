@@ -8,7 +8,7 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -57,8 +57,8 @@
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
 
-    --color-brand: #1B6272;
-    --color-brand-dark: #164E5B;
+    --color-brand: #146477;
+    --color-brand-dark: #112735;
     --color-brand-light: #A9C6D3;
 }
 
@@ -81,36 +81,36 @@
 }
 
 :root {
-    --background: hsl(0, 0%, 100%);
-    --foreground: hsl(0, 0%, 3.9%);
-    --card: hsl(0, 0%, 100%);
-    --card-foreground: hsl(0, 0%, 3.9%);
-    --popover: hsl(0, 0%, 100%);
-    --popover-foreground: hsl(0, 0%, 3.9%);
-    --primary: hsl(0, 0%, 9%);
-    --primary-foreground: hsl(0, 0%, 98%);
-    --secondary: hsl(0, 0%, 96.1%);
-    --secondary-foreground: hsl(0, 0%, 9%);
-    --muted: hsl(0, 0%, 96.1%);
-    --muted-foreground: hsl(0, 0%, 45.1%);
-    --accent: hsl(0, 0%, 96.1%);
-    --accent-foreground: hsl(0, 0%, 9%);
-    --destructive: hsl(0, 84.2%, 60.2%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 92.8%);
-    --input: hsl(0, 0%, 89.8%);
-    --ring: hsl(0, 0%, 3.9%);
-    --chart-1: hsl(12, 76%, 61%);
-    --chart-2: hsl(173, 58%, 39%);
-    --chart-3: hsl(197, 37%, 24%);
-    --chart-4: hsl(43, 74%, 66%);
-    --chart-5: hsl(27, 87%, 67%);
-    --radius: 0.5rem;
-    --sidebar-background: #10242F;
-    --sidebar-foreground: #ffffff;
-    --sidebar-primary: #A9C6D3;
-    --sidebar-primary-foreground: #10242F;
-    --sidebar-accent: #1D4050;
+    --background: #F4F7F9;
+    --foreground: #172C39;
+    --card: #FFFFFF;
+    --card-foreground: #172C39;
+    --popover: #FFFFFF;
+    --popover-foreground: #172C39;
+    --primary: #146477;
+    --primary-foreground: #FFFFFF;
+    --secondary: #E8F3F7;
+    --secondary-foreground: #146477;
+    --muted: #F4F7F9;
+    --muted-foreground: #647681;
+    --accent: #E8F3F7;
+    --accent-foreground: #146477;
+    --destructive: #B43C42;
+    --destructive-foreground: #FFFFFF;
+    --border: #DFE7EC;
+    --input: #DFE7EC;
+    --ring: #146477;
+    --chart-1: #146477;
+    --chart-2: #16734B;
+    --chart-3: #4E58A1;
+    --chart-4: #8A590F;
+    --chart-5: #B43C42;
+    --radius: 0.625rem;
+    --sidebar-background: #112735;
+    --sidebar-foreground: #BCCBD4;
+    --sidebar-primary: #146477;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #224A5B;
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: rgb(255 255 255 / 0.1);
     --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
@@ -145,7 +145,7 @@
     --sidebar-foreground: #ffffff;
     --sidebar-primary: #A9C6D3;
     --sidebar-primary-foreground: #10242F;
-    --sidebar-accent: #1D4050;
+    --sidebar-accent: #224A5B;
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: rgb(255 255 255 / 0.1);
     --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
@@ -162,6 +162,38 @@
 }
 
 @layer components {
+    /* Scrollbar compacta para la navegación lateral oscura */
+    [data-sidebar='content'] {
+        scrollbar-color: #426271 transparent;
+        scrollbar-width: thin;
+    }
+
+    [data-sidebar='content']::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    [data-sidebar='content']::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    [data-sidebar='content']::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 999px;
+        background-color: #426271;
+        background-clip: content-box;
+    }
+
+    [data-sidebar='content']::-webkit-scrollbar-thumb:hover {
+        background-color: #718892;
+    }
+
+    [data-sidebar='content']::-webkit-scrollbar-button {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+
     /* Textos y enlaces */
     .eyebrow {
         @apply text-[11px] font-semibold tracking-widest text-brand uppercase dark:text-brand-light;
@@ -212,11 +244,36 @@
     }
 
     .data-table tbody tr {
-        @apply border-b last:border-0;
+        @apply h-14 border-b last:border-0;
     }
 
     .data-table .empty {
         @apply py-10 text-center text-muted-foreground;
+    }
+
+    /* Estados de envío según la biblioteca de componentes de Figma */
+    .status-pending {
+        @apply border-transparent bg-[#fff4dc] text-[#8a590f];
+    }
+
+    .status-assigned {
+        @apply border-transparent bg-[#e8f3f7] text-[#146477];
+    }
+
+    .status-in-transit {
+        @apply border-transparent bg-[#edeffe] text-[#4e58a1];
+    }
+
+    .status-delivered {
+        @apply border-transparent bg-[#e8f6ef] text-[#16734b];
+    }
+
+    .status-returned {
+        @apply border-transparent bg-[#fdedee] text-[#b43c42];
+    }
+
+    .status-cancelled {
+        @apply border-transparent bg-[#edf1f3] text-[#647681];
     }
 
     /* Iconos de acción */

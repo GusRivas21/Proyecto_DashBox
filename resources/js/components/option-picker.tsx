@@ -44,7 +44,7 @@ export default function OptionPicker({
                         }`}
                     >
                         {selected && (
-                            <span className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white dark:bg-brand-light dark:text-[#10242F]">
+                            <span className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white dark:bg-brand-light dark:text-[#172C39]">
                                 <Check className="h-3 w-3" strokeWidth={3} />
                             </span>
                         )}

@@ -35,9 +35,9 @@ export function NavUser() {
                             className="
                                 h-12
                                 text-white/80
-                                hover:bg-[#1D4050]
+                                hover:bg-[#224A5B]
                                 hover:text-white
-                                data-[state=open]:bg-[#1D4050]
+                                data-[state=open]:bg-[#224A5B]
                                 data-[state=open]:text-white
                             "
                         >

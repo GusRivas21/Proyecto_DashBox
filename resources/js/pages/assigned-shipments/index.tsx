@@ -72,10 +72,10 @@ const statusLabel: Record<Status, string> = {
 };
 
 const statusClass: Record<Status, string> = {
-    assigned: 'text-blue-700 dark:text-blue-400',
-    in_transit: 'text-blue-700 dark:text-blue-400',
-    delivered: 'text-green-700 dark:text-green-400',
-    returned: 'text-muted-foreground',
+    assigned: 'status-assigned',
+    in_transit: 'status-in-transit',
+    delivered: 'status-delivered',
+    returned: 'status-returned',
 };
 
 function StartShipmentDialog({ shipment }: { shipment: Shipment }) {

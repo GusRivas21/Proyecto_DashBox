@@ -16,12 +16,12 @@ type PageProps = {
 };
 
 const badgeStyle: Record<string, string> = {
-    registered: 'border-amber-500/30 bg-amber-50 text-amber-800',
-    assigned: 'border-cyan-500/30 bg-cyan-50 text-cyan-800',
-    in_transit: 'border-indigo-500/30 bg-indigo-50 text-indigo-800',
-    delivered: 'border-emerald-500/30 bg-emerald-50 text-emerald-800',
-    returned: 'border-violet-500/30 bg-violet-50 text-violet-800',
-    cancelled: 'border-red-500/30 bg-red-50 text-red-800',
+    registered: 'status-pending',
+    assigned: 'status-assigned',
+    in_transit: 'status-in-transit',
+    delivered: 'status-delivered',
+    returned: 'status-returned',
+    cancelled: 'status-cancelled',
 };
 
 export default function CompanyDashboard() {

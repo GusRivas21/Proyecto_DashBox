@@ -19,15 +19,15 @@ class ShipmentService
      * Etiquetas que ve el usuario (sin acentos y en minúsculas) por cada valor guardado.
      */
     private const SIZE_LABELS = [
-        'small'  => 'pequeno',
+        'small' => 'pequeno',
         'medium' => 'mediano',
-        'large'  => 'grande',
+        'large' => 'grande',
     ];
 
     private const CARGO_LABELS = [
         'fragile' => 'fragil',
         'neutral' => 'neutro',
-        'heavy'   => 'pesado',
+        'heavy' => 'pesado',
     ];
 
     public function paginate(int $companyId, array $filters): LengthAwarePaginator
@@ -39,13 +39,16 @@ class ShipmentService
         $dateTo = $filters['date_to'] ?? '';
 
         return Shipment::query()
-            ->with(['recipient' => fn ($query) => $query->where('company_id', $companyId)->select('id', 'name')])
+            ->with([
+                'recipient' => fn ($query) => $query->where('company_id', $companyId)->select('id', 'name'),
+                'shipmentStatus',
+            ])
             ->where('company_id', $companyId)
-            ->when($status !== 'all', fn ($query) => $query->where('status', $status))
+            ->when($status !== 'all', fn ($query) => $query->whereStatus($status))
             ->when($dateFrom !== '', fn ($query) => $query->whereDate('created_at', '>=', $dateFrom))
             ->when($dateTo !== '', fn ($query) => $query->whereDate('created_at', '<=', $dateTo))
             ->when($search !== '', function ($query) use ($search, $companyId) {
-                $sizes  = $this->matchingValues(self::SIZE_LABELS, $search);
+                $sizes = $this->matchingValues(self::SIZE_LABELS, $search);
                 $cargos = $this->matchingValues(self::CARGO_LABELS, $search);
 
                 $query->where(function ($query) use ($search, $sizes, $cargos, $companyId) {
@@ -128,7 +131,7 @@ class ShipmentService
             ...$data,
             'company_id' => $companyId,
             'manager_id' => $managerId,
-            'status'     => 'registered', // pendiente
+            'status' => 'registered', // pendiente
         ]);
     }
 

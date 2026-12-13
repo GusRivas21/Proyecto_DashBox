@@ -64,18 +64,18 @@ class ShipmentController extends Controller implements HasMiddleware
                 'status' => $filters['status'] === 'all' ? '' : $filters['status'],
             ], fn ($value) => $value !== ''))
             ->through(fn ($s) => [
-                'id'         => $s->id,
-                'recipient'  => $s->recipient?->name,
-                'size'       => $s->size,
+                'id' => $s->id,
+                'recipient' => $s->recipient?->name,
+                'size' => $s->size,
                 'cargo_type' => $s->cargo_type,
-                'status'     => $s->status,
+                'status' => $s->status,
                 'created_at' => $s->created_at->format('Y-m-d'),
-                'editable'   => $s->status === 'registered',
+                'editable' => $s->status === 'registered',
             ]);
 
         return Inertia::render('shipments/index', [
             'shipments' => $shipments,
-            'filters'   => $filters,
+            'filters' => $filters,
         ]);
     }
 
@@ -87,6 +87,7 @@ class ShipmentController extends Controller implements HasMiddleware
         $record = Shipment::query()->with([
             'recipient' => fn ($query) => $query->where('company_id', $companyId),
             'company.zone:id,district,department',
+            'shipmentStatus',
         ])->where('company_id', $companyId)->findOrFail($shipment);
 
         return Inertia::render('shipments/show', [
@@ -97,8 +98,8 @@ class ShipmentController extends Controller implements HasMiddleware
                 'address' => $record->deliveryAddress(),
                 'contact' => $record->recipient?->contact,
                 'district' => $record->company?->zone?->district,
-                'status' => $record->status,
-                'statusLabel' => Shipment::STATUS_LABELS[$record->status] ?? $record->status,
+                'status' => $record->shipmentStatus?->code ?? $record->status,
+                'statusLabel' => $record->shipmentStatus?->label ?? Shipment::STATUS_LABELS[$record->status] ?? $record->status,
                 'size' => $record->size,
                 'cargoType' => $record->cargo_type,
                 'registeredAt' => $record->created_at?->toIso8601String(),
@@ -156,10 +157,10 @@ class ShipmentController extends Controller implements HasMiddleware
     {
         try {
             $companyId = $this->companyId($request);
-            $shipment  = $service->findEditable($shipment, $companyId);
+            $shipment = $service->findEditable($shipment, $companyId);
 
             return Inertia::render('shipments/edit', [
-                'shipment'   => $shipment->only('id', 'recipient_id', 'size', 'cargo_type', 'delivery_address'),
+                'shipment' => $shipment->only('id', 'recipient_id', 'size', 'cargo_type', 'delivery_address'),
                 'recipients' => $service->recipientsForCompany($companyId),
             ]);
 

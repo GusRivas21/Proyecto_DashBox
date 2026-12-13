@@ -16,9 +16,9 @@ class PendingShipmentService
 {
     public function paginate(int $managerId, array $filters): LengthAwarePaginator
     {
-        $search    = $filters['search'] ?? '';
+        $search = $filters['search'] ?? '';
         $companyId = $filters['company'] ?? 'all';
-        $digits    = preg_replace('/\D/', '', $search);
+        $digits = preg_replace('/\D/', '', $search);
 
         return $this->pendingInZone($this->zoneId($managerId))
             ->with([
@@ -45,7 +45,7 @@ class PendingShipmentService
         $manager = Manager::with('zone')->findOrFail($managerId);
 
         return [
-            'zone'      => $manager->zone?->district,
+            'zone' => $manager->zone?->district,
             'companies' => Company::where('zone_id', $manager->zone_id)
                 ->orderBy('name')
                 ->get(['id', 'name']),
@@ -71,7 +71,7 @@ class PendingShipmentService
     public function availableDrivers(?int $zoneId): Collection
     {
         if ($zoneId === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return Driver::query()
@@ -110,7 +110,7 @@ class PendingShipmentService
 
             $shipment->update([
                 'driver_id' => $driver->id,
-                'status'    => 'assigned',
+                'status' => 'assigned',
             ]);
 
             return $shipment;
@@ -123,8 +123,9 @@ class PendingShipmentService
     private function pendingInZone(int $zoneId): Builder
     {
         return Shipment::query()
+            ->with('shipmentStatus')
             ->whereHas('company', fn ($q) => $q->withTrashed()->where('zone_id', $zoneId))
-            ->where('status', 'registered')
+            ->whereStatus('registered')
             ->whereNull('driver_id');
     }
 

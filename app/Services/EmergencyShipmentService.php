@@ -51,6 +51,7 @@ class EmergencyShipmentService
                 'company' => fn ($query) => $query->withTrashed()->select('id', 'name'),
                 'recipient:id,name,address',
                 'manager' => fn ($query) => $query->withTrashed()->select('id', 'zone_id')->with('zone:id,district'),
+                'shipmentStatus',
             ])
             ->when($manager, fn (Builder $query) => $query->whereHas(
                 'manager',
@@ -61,7 +62,7 @@ class EmergencyShipmentService
     public function paginate(?Manager $manager, string $search, ?string $status): LengthAwarePaginator
     {
         return $this->shipments($manager)
-            ->when($status, fn (Builder $query) => $query->where('status', $status))
+            ->when($status, fn (Builder $query) => $query->whereStatus($status))
             ->when($search !== '', function (Builder $query) use ($search) {
                 $id = preg_match('/^(?:DB-)?0*([1-9][0-9]*)$/iD', $search, $matches)
                     ? filter_var($matches[1], FILTER_VALIDATE_INT)
@@ -94,7 +95,8 @@ class EmergencyShipmentService
             'zone' => $shipment->manager?->zone?->district,
             'recipient' => $shipment->recipient?->name,
             'address' => $shipment->deliveryAddress(),
-            'status' => $shipment->status,
+            'status' => $shipment->shipmentStatus?->code ?? $shipment->status,
+            'status_label' => $shipment->shipmentStatus?->label,
         ];
     }
 

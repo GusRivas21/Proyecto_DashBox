@@ -3,17 +3,18 @@
 namespace App\Services;
 
 use App\Models\Shipment;
+use App\Models\ShipmentReturn;
 use DomainException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use App\Models\ShipmentReturn;
 
 class AssignedShipmentService
 {
     public const STATUSES = ['assigned', 'in_transit', 'delivered', 'returned'];
+
     public const OPEN_RETURN_STATUSES = ['pending', 'approved'];
 
     public function paginate(int $driverId, array $filters): LengthAwarePaginator
@@ -21,20 +22,20 @@ class AssignedShipmentService
         $search = $filters['search'] ?? '';
         $status = $filters['status'] ?? 'all';
         $digits = preg_replace('/\D/', '', $search);
-        
 
         return Shipment::query()
             ->with([
                 'company' => fn ($query) => $query->withTrashed(),
                 'recipient',
                 'latestDeliveryProof',
-                'latestReturn'
+                'latestReturn',
+                'shipmentStatus',
             ])
             ->where('driver_id', $driverId)
             ->when(
                 $status !== 'all',
-                fn ($query) => $query->where('status', $status),
-                fn ($query) => $query->whereIn('status', self::STATUSES),
+                fn ($query) => $query->whereStatus($status),
+                fn ($query) => $query->whereInStatus(self::STATUSES),
             )
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search, $digits) {
                 $query->whereHas('recipient', fn ($q) => $q->where('name', 'ilike', "%{$search}%"))
@@ -51,9 +52,9 @@ class AssignedShipmentService
     public function deliveryHistory(int $driverId): LengthAwarePaginator
     {
         return Shipment::query()
-            ->with(['recipient', 'latestDeliveryProof'])
+            ->with(['recipient', 'latestDeliveryProof', 'shipmentStatus'])
             ->where('driver_id', $driverId)
-            ->where('status', 'delivered')
+            ->whereStatus('delivered')
             ->whereHas('deliveryProofs')
             ->latest('id')
             ->paginate(10)
@@ -62,16 +63,16 @@ class AssignedShipmentService
                 'code' => 'DB-'.str_pad((string) $shipment->id, 4, '0', STR_PAD_LEFT),
                 'recipient' => $shipment->recipient?->name,
                 'delivered_at' => $shipment->latestDeliveryProof?->proof_date?->toIso8601String(),
-                'status' => $shipment->status,
+                'status' => $shipment->shipmentStatus?->code ?? $shipment->status,
             ]);
     }
 
     public function findDeliveryForDriver(int $shipmentId, int $driverId): Shipment
     {
         return Shipment::query()
-            ->with(['recipient', 'latestDeliveryProof'])
+            ->with(['recipient', 'latestDeliveryProof', 'shipmentStatus'])
             ->where('driver_id', $driverId)
-            ->where('status', 'delivered')
+            ->whereStatus('delivered')
             ->whereHas('deliveryProofs')
             ->findOrFail($shipmentId);
     }
@@ -79,9 +80,9 @@ class AssignedShipmentService
     public function findInTransitForDriver(int $shipmentId, int $driverId): Shipment
     {
         return Shipment::query()
-            ->with(['company' => fn ($query) => $query->withTrashed(), 'recipient'])
+            ->with(['company' => fn ($query) => $query->withTrashed(), 'recipient', 'shipmentStatus'])
             ->where('driver_id', $driverId)
-            ->where('status', 'in_transit')
+            ->whereStatus('in_transit')
             ->findOrFail($shipmentId);
     }
 
@@ -91,9 +92,10 @@ class AssignedShipmentService
             ->with([
                 'company' => fn ($query) => $query->withTrashed()->with('zone'),
                 'recipient',
+                'shipmentStatus',
             ])
             ->where('driver_id', $driverId)
-            ->whereIn('status', ['assigned', 'in_transit'])
+            ->whereInStatus(['assigned', 'in_transit'])
             ->findOrFail($shipmentId);
     }
 

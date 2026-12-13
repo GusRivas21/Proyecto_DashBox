@@ -71,9 +71,10 @@ class ShipmentReportService
                 ->on('recipients.id', '=', 'shipments.recipient_id')
                 ->on('recipients.company_id', '=', 'shipments.company_id'))
             ->leftJoin('drivers', 'drivers.id', '=', 'shipments.driver_id')
+            ->leftJoin('shipment_statuses', 'shipment_statuses.id', '=', 'shipments.shipment_status_id')
             ->leftJoinSub($deliveryDates, 'delivery_dates', 'delivery_dates.shipment_id', '=', 'shipments.id')
             ->select([
-                'shipments.id', 'shipments.created_at', 'shipments.status',
+                'shipments.id', 'shipments.created_at', 'shipment_statuses.code AS status', 'shipment_statuses.label AS status_label',
                 'companies.name AS company', 'recipients.name AS recipient',
                 'drivers.first_name', 'drivers.last_name', 'zones.district', 'zones.department',
                 'delivery_dates.delivery_date',
@@ -86,7 +87,7 @@ class ShipmentReportService
             ->when($view === self::DELIVERIES && ($filters['driver_id'] ?? '') !== '', fn (Builder $query) => $query->where('shipments.driver_id', $filters['driver_id']));
 
         if ($view === self::DELIVERIES) {
-            $shipments->where('shipments.status', 'delivered')
+            $shipments->where('shipment_statuses.code', 'delivered')
                 ->orderByRaw('CASE WHEN delivery_dates.delivery_date IS NULL THEN 1 ELSE 0 END')
                 ->orderByDesc('delivery_dates.delivery_date');
         } else {
@@ -101,7 +102,8 @@ class ShipmentReportService
     {
         $completed = DB::table('shipments')
             ->leftJoin('managers', 'managers.id', '=', 'shipments.manager_id')
-            ->where('shipments.status', 'delivered')
+            ->leftJoin('shipment_statuses', 'shipment_statuses.id', '=', 'shipments.shipment_status_id')
+            ->where('shipment_statuses.code', 'delivered')
             ->when($manager, fn ($query) => $query->where('managers.zone_id', $manager->zone_id));
 
         $companies = (clone $completed)
@@ -138,7 +140,7 @@ class ShipmentReportService
             'driver' => $shipment->first_name === null ? null : trim($shipment->first_name.' '.$shipment->last_name),
             'zone' => $shipment->district === null ? null : $shipment->district.', '.$shipment->department,
             'status' => $shipment->status,
-            'status_label' => Shipment::STATUS_LABELS[$shipment->status] ?? $shipment->status,
+            'status_label' => $shipment->status_label ?? Shipment::STATUS_LABELS[$shipment->status] ?? $shipment->status,
             'registered_on' => $shipment->created_at?->toDateString(),
             'delivered_on' => $shipment->status === 'delivered' ? $shipment->delivery_date?->toDateString() : null,
         ];

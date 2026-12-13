@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreDeliverRequest;
 use App\Http\Requests\StoreReturnRequest;
+use App\Models\Shipment;
 use App\Services\AssignedShipmentService;
 use DomainException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -39,22 +40,22 @@ class AssignedShipmentController extends Controller implements HasMiddleware
         $shipments = $service->paginate($request->user()->id, $filters)
             ->withQueryString()
             ->through(fn ($s) => [
-                'id'            => $s->id,
-                'code'          => 'DB-' . str_pad((string) $s->id, 4, '0', STR_PAD_LEFT),
-                'company'       => $s->company?->name,
-                'recipient'     => $s->recipient?->name,
-                'address'       => $s->recipient?->address,
-                'contact'       => $s->recipient?->contact,
-                'size'          => $s->size,
-                'cargo_type'    => $s->cargo_type,
-                'status'        => $s->status,
-                'delivered_at'  => $s->latestDeliveryProof?->proof_date?->toIso8601String(),
+                'id' => $s->id,
+                'code' => 'DB-'.str_pad((string) $s->id, 4, '0', STR_PAD_LEFT),
+                'company' => $s->company?->name,
+                'recipient' => $s->recipient?->name,
+                'address' => $s->recipient?->address,
+                'contact' => $s->recipient?->contact,
+                'size' => $s->size,
+                'cargo_type' => $s->cargo_type,
+                'status' => $s->status,
+                'delivered_at' => $s->latestDeliveryProof?->proof_date?->toIso8601String(),
                 'return_status' => $s->latestReturn?->status,
             ]);
 
         return Inertia::render('assigned-shipments/index', [
-            'shipments'   => $shipments,
-            'filters'     => $filters,
+            'shipments' => $shipments,
+            'filters' => $filters,
             'transporter' => $this->transporterProfile($request),
         ]);
     }
@@ -72,8 +73,8 @@ class AssignedShipmentController extends Controller implements HasMiddleware
                 'address' => $record->deliveryAddress(),
                 'contact' => $record->recipient?->contact,
                 'district' => $record->company?->zone?->district,
-                'status' => $record->status,
-                'statusLabel' => \App\Models\Shipment::STATUS_LABELS[$record->status] ?? $record->status,
+                'status' => $record->shipmentStatus?->code ?? $record->status,
+                'statusLabel' => $record->shipmentStatus?->label ?? Shipment::STATUS_LABELS[$record->status] ?? $record->status,
                 'size' => $record->size,
                 'cargoType' => $record->cargo_type,
             ],
@@ -84,7 +85,7 @@ class AssignedShipmentController extends Controller implements HasMiddleware
     public function deliveries(Request $request, AssignedShipmentService $service)
     {
         return Inertia::render('deliveries/index', [
-            'deliveries'  => $service->deliveryHistory($request->user()->id),
+            'deliveries' => $service->deliveryHistory($request->user()->id),
             'transporter' => $this->transporterProfile($request),
         ]);
     }
@@ -96,15 +97,15 @@ class AssignedShipmentController extends Controller implements HasMiddleware
 
         return Inertia::render('deliveries/show', [
             'delivery' => [
-                'id'           => $record->id,
-                'code'         => 'DB-' . str_pad((string) $record->id, 4, '0', STR_PAD_LEFT),
+                'id' => $record->id,
+                'code' => 'DB-'.str_pad((string) $record->id, 4, '0', STR_PAD_LEFT),
                 'delivered_at' => $proof?->proof_date?->toIso8601String(),
-                'recipient'    => $record->recipient?->name,
-                'received_by'  => $proof?->received_by,
-                'proof_type'   => $proof?->type,
-                'description'  => $proof?->description,
-                'file_url'     => $proof?->file_path ? "/deliveries/{$record->id}/proof" : null,
-                'status'       => $record->status,
+                'recipient' => $record->recipient?->name,
+                'received_by' => $proof?->received_by,
+                'proof_type' => $proof?->type,
+                'description' => $proof?->description,
+                'file_url' => $proof?->file_path ? "/deliveries/{$record->id}/proof" : null,
+                'status' => $record->status,
                 'status_label' => 'Entregado',
             ],
             'transporter' => $this->transporterProfile($request),
@@ -127,7 +128,7 @@ class AssignedShipmentController extends Controller implements HasMiddleware
 
         return Storage::disk('local')->response($proof->file_path, null, [
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control'          => 'private, max-age=3600',
+            'Cache-Control' => 'private, max-age=3600',
         ]);
     }
 
@@ -159,12 +160,12 @@ class AssignedShipmentController extends Controller implements HasMiddleware
 
         return Inertia::render('assigned-shipments/deliver', [
             'shipment' => [
-                'id'        => $record->id,
-                'code'      => 'DB-' . str_pad((string) $record->id, 4, '0', STR_PAD_LEFT),
-                'company'   => $record->company?->name,
+                'id' => $record->id,
+                'code' => 'DB-'.str_pad((string) $record->id, 4, '0', STR_PAD_LEFT),
+                'company' => $record->company?->name,
                 'recipient' => $record->recipient?->name,
-                'address'   => $record->recipient?->address,
-                'contact'   => $record->recipient?->contact,
+                'address' => $record->recipient?->address,
+                'contact' => $record->recipient?->contact,
             ],
             'transporter' => $this->transporterProfile($request),
         ]);
@@ -208,12 +209,12 @@ class AssignedShipmentController extends Controller implements HasMiddleware
 
         return Inertia::render('assigned-shipments/return', [
             'shipment' => [
-                'id'        => $record->id,
-                'code'      => 'DB-' . str_pad((string) $record->id, 4, '0', STR_PAD_LEFT),
-                'company'   => $record->company?->name,
+                'id' => $record->id,
+                'code' => 'DB-'.str_pad((string) $record->id, 4, '0', STR_PAD_LEFT),
+                'company' => $record->company?->name,
                 'recipient' => $record->recipient?->name,
-                'address'   => $record->recipient?->address,
-                'contact'   => $record->recipient?->contact,
+                'address' => $record->recipient?->address,
+                'contact' => $record->recipient?->contact,
             ],
             'transporter' => $this->transporterProfile($request),
         ]);

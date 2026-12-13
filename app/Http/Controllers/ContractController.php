@@ -82,7 +82,7 @@ class ContractController extends Controller implements HasMiddleware
                 'amount' => $c->amount,
                 'payment_frequency' => $c->payment_frequency,
 
-                'status' => $c->effectiveStatus()->value,
+                'status' => $c->effectiveStatus(),
                 'is_pending' => $c->isPending(),
 
                 'can_edit' => $c->canBeEdited(),

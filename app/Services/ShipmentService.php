@@ -84,7 +84,7 @@ class ShipmentService
         $today = now()->toDateString();
 
         return Contract::where('company_id', $companyId)
-            ->where('status', 'active')
+            ->whereStatus('active')
             ->whereDate('start_date', '<=', $today)
             ->whereDate('end_date', '>=', $today)
             ->exists();

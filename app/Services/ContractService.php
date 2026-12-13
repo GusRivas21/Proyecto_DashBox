@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\ContractStatus;
 use App\Models\Contract;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
@@ -37,13 +36,13 @@ class ContractService
 
             // Pendientes de inicio
             ->when($status === 'pending', fn ($q) => $q
-                ->where('status', ContractStatus::Active->value)
+                ->whereStatus('active')
                 ->whereDate('start_date', '>', today())
             )
 
             // Contratos vigentes
             ->when($status === 'active', fn ($q) => $q
-                ->where('status', ContractStatus::Active->value)
+                ->whereStatus('active')
                 ->whereDate('start_date', '<=', today())
                 ->whereDate('end_date', '>=', today())
             )
@@ -51,9 +50,9 @@ class ContractService
             // Contratos vencidos
             ->when($status === 'expired', fn ($q) => $q
                 ->where(fn ($w) => $w
-                    ->where('status', ContractStatus::Expired->value)
+                    ->whereStatus('expired')
                     ->orWhere(fn ($x) => $x
-                        ->where('status', ContractStatus::Active->value)
+                        ->whereStatus('active')
                         ->whereDate('end_date', '<', today())
                     )
                 )
@@ -61,7 +60,7 @@ class ContractService
 
             // Contratos cancelados
             ->when($status === 'cancelled', fn ($q) => $q
-                ->where('status', ContractStatus::Cancelled->value)
+                ->whereStatus('cancelled')
             )
 
             ->latest('start_date')
@@ -73,9 +72,11 @@ class ContractService
     {
         $this->validateOverlap($data);
 
+        $activeStatusId = \App\Models\ContractStatus::where('code', 'active')->value('id');
+
         return Contract::create([
             ...$data,
-            'status' => ContractStatus::Active,
+            'contract_status_id' => $activeStatusId,
         ]);
     }
 
@@ -115,8 +116,10 @@ class ContractService
             'Este contrato no puede ser cancelado.'
         );
 
+        $cancelledStatusId = \App\Models\ContractStatus::where('code', 'cancelled')->value('id');
+
         $contract->update([
-            'status' => ContractStatus::Cancelled,
+            'contract_status_id' => $cancelledStatusId,
         ]);
     }
 
@@ -128,11 +131,7 @@ class ContractService
 
             ->where('company_id', $data['company_id'])
 
-            ->where(
-                'status',
-                '!=',
-                ContractStatus::Cancelled->value
-            )
+            ->whereDoesntHave('contractStatus', fn ($q) => $q->where('code', 'cancelled'))
 
             ->when($ignoreId !== null, fn ($q) =>
                 $q->where('id', '!=', $ignoreId)

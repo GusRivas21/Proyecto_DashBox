@@ -2,20 +2,16 @@
 
 namespace App\Models;
 
-use App\Enums\ContractStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Contract extends Model
 {
     use SoftDeletes;
 
-    public const STATUSES = [
-        'active',
-        'expired',
-        'cancelled',
-    ];
+    public const STATUSES = ['active', 'expired', 'cancelled'];
 
     public const PAYMENT_FREQUENCIES = [
         'single',
@@ -32,7 +28,7 @@ class Contract extends Model
         'end_date',
         'amount',
         'payment_frequency',
-        'status',
+        'contract_status_id',
     ];
 
     protected function casts(): array
@@ -41,7 +37,6 @@ class Contract extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'amount' => 'decimal:2',
-            'status' => ContractStatus::class,
         ];
     }
 
@@ -49,6 +44,21 @@ class Contract extends Model
     {
         return $this->belongsTo(Company::class)
             ->withTrashed();
+    }
+
+    public function contractStatus(): BelongsTo
+    {
+        return $this->belongsTo(ContractStatus::class, 'contract_status_id');
+    }
+
+    public function scopeWhereStatus($query, string $code)
+    {
+        return $query->whereHas('contractStatus', fn ($q) => $q->where('code', $code));
+    }
+
+    public function scopeWhereInStatus($query, array $codes)
+    {
+        return $query->whereHas('contractStatus', fn ($q) => $q->whereIn('code', $codes));
     }
 
     public function getContractNumberAttribute(): string
@@ -61,21 +71,21 @@ class Contract extends Model
         );
     }
 
-    public function effectiveStatus(): ContractStatus
+    public function effectiveStatus(): string
     {
         if (
-            $this->status === ContractStatus::Active
+            $this->contractStatus?->code === 'active'
             && $this->end_date->lt(today())
         ) {
-            return ContractStatus::Expired;
+            return 'expired';
         }
 
-        return $this->status;
+        return $this->contractStatus?->code ?? 'active';
     }
 
     public function isPending(): bool
     {
-        return $this->status === ContractStatus::Active
+        return $this->contractStatus?->code === 'active'
             && $this->start_date->gt(today());
     }
 
@@ -91,6 +101,6 @@ class Contract extends Model
 
     public function canBeCancelled(): bool
     {
-        return $this->effectiveStatus() === ContractStatus::Active;
+        return $this->effectiveStatus() === 'active';
     }
 }

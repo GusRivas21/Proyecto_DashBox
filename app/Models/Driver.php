@@ -2,17 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Traits\HasSharedPrimaryKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Models\User;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class Driver extends Model
 {
-    use SoftDeletes;
+    use HasSharedPrimaryKey;
+
     public $incrementing = false;
     protected $keyType = 'int';
 
@@ -27,7 +26,7 @@ class Driver extends Model
         'phone',
     ];
 
-        /**
+    /**
      * Disponible = tiene vehículo y no tiene envíos activos.
      */
     public function scopeAvailable(Builder $query): Builder
@@ -37,19 +36,9 @@ class Driver extends Model
             ->whereDoesntHave('shipments', fn ($q) => $q->whereIn('status', ['assigned', 'in_transit']));
     }
 
-    protected function fullName(): Attribute
-    {
-        return Attribute::get(fn () => trim("{$this->first_name} {$this->last_name}"));
-    }
-
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class);
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'id', 'id');
     }
 
     public function zone(): BelongsTo
@@ -65,5 +54,10 @@ class Driver extends Model
     public function shipments(): HasMany
     {
         return $this->hasMany(Shipment::class);
+    }
+
+    public function getFullNameAttribute(): string
+    {
+        return trim("{$this->first_name} {$this->last_name}");
     }
 }

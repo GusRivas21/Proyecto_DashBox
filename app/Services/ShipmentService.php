@@ -15,6 +15,12 @@ use Illuminate\Support\Str;
 
 class ShipmentService
 {
+    protected AuditService $audit;
+
+    public function __construct(AuditService $audit)
+    {
+        $this->audit = $audit;
+    }
     /**
      * Etiquetas que ve el usuario (sin acentos y en minúsculas) por cada valor guardado.
      */
@@ -127,22 +133,40 @@ class ShipmentService
             throw new DomainException('No hay un gerente asignado a la zona de tu empresa.');
         }
 
-        return Shipment::create([
+        $shipment = Shipment::create([
             ...$data,
             'company_id' => $companyId,
             'manager_id' => $managerId,
-            'status' => 'registered', // pendiente
+            'status' => 'registered',
         ]);
+
+        $this->audit->logCreated('envío', $shipment);
+
+        return $shipment;
     }
 
     public function update(int $id, int $companyId, array $data): Shipment
     {
         return DB::transaction(function () use ($id, $companyId, $data) {
             $shipment = $this->findEditable($id, $companyId, lock: true);
+
+            $oldData = $shipment->only(['recipient_id', 'delivery_address', 'size', 'cargo_type']);
+
             if ((int) $data['recipient_id'] !== $shipment->recipient_id) {
                 $shipment->delivery_address = null;
             }
             $shipment->update($data);
+
+            $changes = [];
+            foreach ($oldData as $key => $oldValue) {
+                if ($shipment->$key != $oldValue) {
+                    $changes[$key] = ['old' => $oldValue, 'new' => $shipment->$key];
+                }
+            }
+
+            if (!empty($changes)) {
+                $this->audit->logUpdated('envío', $shipment, $changes);
+            }
 
             return $shipment;
         }, 3);
@@ -153,6 +177,8 @@ class ShipmentService
         DB::transaction(function () use ($id, $companyId) {
             $shipment = $this->findEditable($id, $companyId, lock: true);
             $shipment->update(['status' => 'cancelled']);
+
+            $this->audit->logStatusChange('envío', $shipment, 'registered', 'cancelled');
         }, 3);
     }
 }

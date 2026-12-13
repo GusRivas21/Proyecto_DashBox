@@ -11,19 +11,30 @@ use DomainException;
 
 class CompanyService
 {
+    protected AuditService $audit;
+
+    public function __construct(AuditService $audit)
+    {
+        $this->audit = $audit;
+    }
+
     public function register(array $data): Company
     {
         return DB::transaction(function () use ($data) {
             $user = User::create([
                 'name'     => $data['name'],
                 'email'    => $data['email'],
-                'password' => $data['password'], 
+                'password' => $data['password'],
             ]);
             $user->assignRole('company');
 
-            return $user->company()->create(
+            $company = $user->company()->create(
                 Arr::only($data, ['zone_id', 'administrator_id', 'legal_name', 'name', 'tax_id', 'phone'])
             );
+
+            $this->audit->logCreated('empresa', $company);
+
+            return $company;
         });
     }
 
@@ -72,6 +83,9 @@ class CompanyService
                 throw new DomainException('La empresa no tiene una cuenta de acceso asociada.');
             }
 
+            $oldCompanyData = $company->only(['legal_name', 'name', 'tax_id', 'zone_id', 'phone']);
+            $oldUserData = $user->only(['name', 'email']);
+
             $company->update(Arr::only($data, ['legal_name', 'name', 'tax_id', 'zone_id', 'phone']));
 
             $user->name  = $data['name'];
@@ -83,6 +97,22 @@ class CompanyService
             }
 
             $user->save();
+
+            $changes = [];
+            foreach ($oldCompanyData as $key => $oldValue) {
+                if ($company->$key != $oldValue) {
+                    $changes[$key] = ['old' => $oldValue, 'new' => $company->$key];
+                }
+            }
+            foreach ($oldUserData as $key => $oldValue) {
+                if ($user->$key != $oldValue) {
+                    $changes["user.{$key}"] = ['old' => $oldValue, 'new' => $user->$key];
+                }
+            }
+
+            if (!empty($changes)) {
+                $this->audit->logUpdated('empresa', $company, $changes);
+            }
 
             return $company;
         });
@@ -99,6 +129,8 @@ class CompanyService
             $company->delete();
 
             $user->delete();
+
+            $this->audit->logDeleted('empresa', $id);
         });
     }
 
@@ -117,8 +149,9 @@ class CompanyService
             $company->restore();
             $company->user?->restore();
 
+            $this->audit->log('Restauración de empresa', $company, ['event' => 'restored', 'resource_type' => 'empresa']);
+
             return $company;
         });
     }
-
 }

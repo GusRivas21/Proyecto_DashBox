@@ -13,6 +13,12 @@ use Illuminate\Validation\ValidationException;
 
 class TransporterService
 {
+    protected AuditService $audit;
+
+    public function __construct(AuditService $audit)
+    {
+        $this->audit = $audit;
+    }
     /** @return array<string, mixed> */
     public function options(int $zoneId, ?Driver $driver = null): array
     {
@@ -93,6 +99,8 @@ class TransporterService
             if (! $driver->exists) {
                 throw ValidationException::withMessages(['email' => 'No se pudo guardar el transportista y su cuenta. Intentalo nuevamente.']);
             }
+
+            $this->audit->logCreated('transportista', $driver);
         }, 3);
     }
 
@@ -122,6 +130,8 @@ class TransporterService
                 $this->updateVehicles($current->zone_id, $vehicleId, $current);
             }
 
+            $oldData = $current->only(['first_name', 'last_name', 'national_id', 'license_number', 'phone', 'manager_id', 'vehicle_id']);
+
             $current->update([
                 ...Arr::only($data, ['first_name', 'last_name', 'national_id', 'license_number', 'phone']),
                 'manager_id' => $assigneeId,
@@ -131,6 +141,17 @@ class TransporterService
             $current->user()->withTrashed()->firstOrFail()->update([
                 'name' => $current->first_name.' '.$current->last_name,
             ]);
+
+            $changes = [];
+            foreach ($oldData as $key => $oldValue) {
+                if ($current->$key != $oldValue) {
+                    $changes[$key] = ['old' => $oldValue, 'new' => $current->$key];
+                }
+            }
+
+            if (!empty($changes)) {
+                $this->audit->logUpdated('transportista', $current, $changes);
+            }
         });
     }
 

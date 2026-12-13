@@ -1,0 +1,164 @@
+name: Security Audit
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 2 * * 1'
+
+jobs:
+  composer-audit:
+    name: Composer Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_pgsql, pdo_mysql, bcmath
+          coverage: none
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ${{ runner.os }}-php-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-php-
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Run Composer Audit
+        run: composer audit --no-dev --format=json --output=composer-audit.json || true
+
+      - name: Upload Composer Audit Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: composer-audit-report
+          path: composer-audit.json
+          retention-days: 30
+
+      - name: Check for vulnerabilities
+        if: always()
+        run: |
+          if [ -f composer-audit.json ]; then
+            VULN_COUNT=$(jq '.metadata.vulnerabilities // 0' composer-audit.json)
+            if [ "$VULN_COUNT" -gt 0 ]; then
+              echo "::error::Found $VULN_COUNT vulnerabilities in Composer dependencies"
+              jq '.advisories[] | "\(.title) (\(.package_name)): \(.url)"' composer-audit.json
+              exit 1
+            fi
+          fi
+
+  npm-audit:
+    name: NPM Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run NPM Audit
+        run: npm audit --json > npm-audit.json || true
+
+      - name: Upload NPM Audit Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: npm-audit.json
+          retention-days: 30
+
+      - name: Check for vulnerabilities
+        if: always()
+        run: |
+          if [ -f npm-audit.json ]; then
+            VULN_COUNT=$(jq '.metadata.vulnerabilities.total // 0' npm-audit.json)
+            if [ "$VULN_COUNT" -gt 0 ]; then
+              echo "::warning::Found $VULN_COUNT vulnerabilities in NPM dependencies"
+              jq '.advisories[]? | "\(.module_name)@\(.findings[0].version): \(.title)"' npm-audit.json
+            fi
+          fi
+
+  laravel-security:
+    name: Laravel Security Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_pgsql, pdo_mysql, bcmath
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ${{ runner.os }}-php-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-php-
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Check for debug mode in production config
+        run: |
+          if grep -r "APP_DEBUG=true" config/ --include="*.php" 2>/dev/null; then
+            echo "::warning::APP_DEBUG=true found in config files"
+          fi
+
+      - name: Check for hardcoded secrets
+        run: |
+          if grep -r "password\|secret\|api_key\|token" config/ --include="*.php" -i | grep -v "env(" | grep -v "null" | grep -v "false" | grep -v "true" | grep -v "//"; then
+            echo "::warning::Possible hardcoded secrets in config files"
+          fi
+
+      - name: Check for SQL raw usage in app code
+        run: |
+          if grep -rn "DB::statement\|whereRaw\|selectRaw\|orderByRaw" app/ --include="*.php" | grep -v "Migration" | grep -v "Test"; then
+            echo "::warning::Raw SQL usage found in application code"
+          fi
+
+      - name: Run Laravel Pint (code style)
+        run: ./vendor/bin/pint --test || echo "::warning::Code style issues found"
+
+      - name: Run PHPStan (static analysis)
+        run: ./vendor/bin/phpstan analyse --no-progress || echo "::warning::Static analysis issues found"
+
+  sast:
+    name: Static Application Security Testing
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep
+        uses: returntocorp/semgrep@latest
+        with:
+          config: >-
+            p/laravel
+            p/secrets
+            p/php
+          generateSarif: true
+
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: semgrep.sarif

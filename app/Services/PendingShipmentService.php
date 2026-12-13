@@ -14,6 +14,12 @@ use Illuminate\Validation\ValidationException;
 
 class PendingShipmentService
 {
+    protected AuditService $audit;
+
+    public function __construct(AuditService $audit)
+    {
+        $this->audit = $audit;
+    }
     public function paginate(int $managerId, array $filters): LengthAwarePaginator
     {
         $search = $filters['search'] ?? '';
@@ -112,6 +118,8 @@ class PendingShipmentService
                 'driver_id' => $driver->id,
                 'status' => 'assigned',
             ]);
+
+            $this->audit->logStatusChange('envío', $shipment, 'registered', 'assigned');
 
             return $shipment;
         });

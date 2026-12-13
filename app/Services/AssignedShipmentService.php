@@ -13,6 +13,12 @@ use Illuminate\Support\Facades\Storage;
 
 class AssignedShipmentService
 {
+    protected AuditService $audit;
+
+    public function __construct(AuditService $audit)
+    {
+        $this->audit = $audit;
+    }
     public const STATUSES = ['assigned', 'in_transit', 'delivered', 'returned'];
 
     public const OPEN_RETURN_STATUSES = ['pending', 'approved'];
@@ -116,6 +122,8 @@ class AssignedShipmentService
 
             $shipment->update(['status' => 'in_transit']);
 
+            $this->audit->logStatusChange('envío', $shipment, 'assigned', 'in_transit');
+
             return $shipment;
         });
     }
@@ -162,6 +170,8 @@ class AssignedShipmentService
                     'file_path' => $path,
                 ]);
 
+                $this->audit->logStatusChange('envío', $shipment, 'in_transit', 'delivered');
+
                 return $deliveredAt;
             });
         } catch (\Throwable $e) {
@@ -200,11 +210,19 @@ class AssignedShipmentService
                 throw new DomainException('Este envío ya tiene una solicitud de devolución en curso.');
             }
 
-            return $shipment->shipmentReturns()->create([
+            $return = $shipment->shipmentReturns()->create([
                 'return_date' => now()->toDateString(),
                 'reason' => $reason,
                 'status' => 'pending',
             ]);
+
+            $this->audit->log(
+                "Solicitud de devolución para envío #{$shipment->id}: {$reason}",
+                $shipment,
+                ['event' => 'return_requested', 'return_id' => $return->id, 'reason' => $reason]
+            );
+
+            return $return;
         });
     }
 }

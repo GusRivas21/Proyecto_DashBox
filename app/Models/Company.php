@@ -2,16 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Traits\HasSharedPrimaryKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Models\User;
-use Illuminate\Database\Eloquent\SoftDeletes;
+
 class Company extends Model
 {
-    use SoftDeletes;
-    public $incrementing = false;
+    use HasSharedPrimaryKey;
 
+    public $incrementing = false;
     protected $keyType = 'int';
 
     protected $fillable = [
@@ -26,11 +26,6 @@ class Company extends Model
     public function zone(): BelongsTo
     {
         return $this->belongsTo(Zone::class);
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'id', 'id');
     }
 
     public function administrator(): BelongsTo
@@ -51,5 +46,10 @@ class Company extends Model
     public function shipments(): HasMany
     {
         return $this->hasMany(Shipment::class);
+    }
+
+    public function getFullNameAttribute(): string
+    {
+        return $this->name ?? $this->legal_name ?? '';
     }
 }

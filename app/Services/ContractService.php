@@ -8,6 +8,12 @@ use Illuminate\Validation\ValidationException;
 
 class ContractService
 {
+    protected AuditService $audit;
+
+    public function __construct(AuditService $audit)
+    {
+        $this->audit = $audit;
+    }
     public function paginate(
         array $filters,
         int $perPage = 10
@@ -74,10 +80,14 @@ class ContractService
 
         $activeStatusId = \App\Models\ContractStatus::where('code', 'active')->value('id');
 
-        return Contract::create([
+        $contract = Contract::create([
             ...$data,
             'contract_status_id' => $activeStatusId,
         ]);
+
+        $this->audit->logCreated('contrato', $contract);
+
+        return $contract;
     }
 
     public function update(
@@ -92,7 +102,20 @@ class ContractService
 
         $this->validateOverlap($data, $contract->id);
 
+        $oldData = $contract->only(['title', 'description', 'start_date', 'end_date', 'amount', 'payment_frequency']);
+
         $contract->update($data);
+
+        $changes = [];
+        foreach ($oldData as $key => $oldValue) {
+            if ($contract->$key != $oldValue) {
+                $changes[$key] = ['old' => $oldValue, 'new' => $contract->$key];
+            }
+        }
+
+        if (!empty($changes)) {
+            $this->audit->logUpdated('contrato', $contract, $changes);
+        }
 
         return $contract->refresh();
     }
@@ -105,7 +128,10 @@ class ContractService
             'Solo se pueden eliminar contratos pendientes de inicio.'
         );
 
+        $id = $contract->id;
         $contract->delete();
+
+        $this->audit->logDeleted('contrato', $id);
     }
 
     public function cancel(Contract $contract): void
@@ -116,11 +142,15 @@ class ContractService
             'Este contrato no puede ser cancelado.'
         );
 
+        $oldStatus = $contract->effectiveStatus();
+
         $cancelledStatusId = \App\Models\ContractStatus::where('code', 'cancelled')->value('id');
 
         $contract->update([
             'contract_status_id' => $cancelledStatusId,
         ]);
+
+        $this->audit->logStatusChange('contrato', $contract, $oldStatus, 'cancelled');
     }
 
     private function validateOverlap(

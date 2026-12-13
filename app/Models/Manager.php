@@ -2,15 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Traits\HasSharedPrimaryKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Models\User;
 
 class Manager extends Model
 {
-    use SoftDeletes;
+    use HasSharedPrimaryKey;
+
     public $incrementing = false;
     protected $keyType = 'int';
 
@@ -27,11 +27,6 @@ class Manager extends Model
     public function administrator(): BelongsTo
     {
         return $this->belongsTo(Administrator::class);
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'id', 'id');
     }
 
     public function zone(): BelongsTo
@@ -52,5 +47,10 @@ class Manager extends Model
     public function shipments(): HasMany
     {
         return $this->hasMany(Shipment::class);
+    }
+
+    public function getFullNameAttribute(): string
+    {
+        return trim("{$this->first_name} {$this->last_name}");
     }
 }

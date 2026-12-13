@@ -10,6 +10,12 @@ use Illuminate\Validation\ValidationException;
 
 class ShipmentReturnService
 {
+    protected AuditService $audit;
+
+    public function __construct(AuditService $audit)
+    {
+        $this->audit = $audit;
+    }
     private const RETURNABLE_STATUSES = ['in_transit'];
 
     public function canReturn(Shipment $shipment): bool
@@ -73,6 +79,8 @@ class ShipmentReturnService
             if (! $return->exists || ! $shipment->update(['status' => 'returned'])) {
                 throw ValidationException::withMessages(['shipment_id' => 'No se pudo guardar la devolución. Inténtalo nuevamente.']);
             }
+
+            $this->audit->logStatusChange('envío', $shipment, 'in_transit', 'returned');
         }, 3);
     }
 }

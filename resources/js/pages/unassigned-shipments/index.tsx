@@ -4,6 +4,7 @@ import PageHeader from '@/components/page-header';
 import Pagination from '@/components/pagination';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectFilter } from '@/components/ui/select-filter';
 import useListFilters from '@/hooks/use-list-filters';
 import AppLayout from '@/layouts/app-layout';
 import type { Paginated } from '@/types/pagination';
@@ -71,25 +72,21 @@ export default function UnassignedShipmentsIndex() {
                         />
                     </div>
 
-                    <div className="grid w-64 gap-1.5">
-                        <Label htmlFor="company" className="text-xs">
-                            Empresa
-                        </Label>
-                        <select
-                            id="company"
-                            value={company}
-                            onChange={(e) => setCompany(e.target.value)}
-                            className="filter-select"
-                        >
-                            <option value="all">Todas en mi zona</option>
+                    <SelectFilter
+                        id="company"
+                        label="Empresa"
+                        value={company}
+                        onValueChange={(value) => setCompany(value)}
+                        placeholder="Empresa"
+                    >
+                        <option value="all">Todas en mi zona</option>
 
-                            {companies.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+                        {companies.map((c) => (
+                            <option key={c.id} value={c.id}>
+                                {c.name}
+                            </option>
+                        ))}
+                    </SelectFilter>
                 </div>
 
                 {/* Tabla */}

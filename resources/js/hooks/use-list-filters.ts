@@ -9,32 +9,45 @@ export default function useListFilters<S extends string = 'all'>(
 ) {
     const extraQuery = options?.query;
     const enabled = options?.enabled ?? true;
-    const [search, setSearch] = useState(initial.search);
+    const [search, setSearch] = useState(initial.search ?? '');
     const [status, setStatus] = useState<S | 'all'>(initial.status ?? 'all');
-    const firstRender = useRef(true);
+    const isMounted = useRef(true);
+    const prevStatus = useRef(initial.status ?? 'all');
+    const prevSearch = useRef(initial.search ?? '');
 
     useEffect(() => {
-        if (firstRender.current) {
-            firstRender.current = false;
-            return;
-        }
+        if (!isMounted.current) return;
 
         if (!enabled) return;
 
-        const t = setTimeout(() => {
-            router.get(
-                url,
-                {
-                    ...extraQuery,
-                    search: search || undefined,
-                    [filterKey]: status === 'all' ? undefined : status,
-                },
-                { preserveState: true, preserveScroll: true, replace: true },
-            );
-        }, 300);
+        const statusChanged = prevStatus.current !== status;
+        const searchChanged = prevSearch.current !== search;
 
-        return () => clearTimeout(t);
+        if (statusChanged || searchChanged) {
+            prevStatus.current = status;
+            prevSearch.current = search;
+
+            const params: Record<string, string | undefined> = {
+                ...extraQuery,
+                search: search || undefined,
+                [filterKey]: status === 'all' ? undefined : status,
+            };
+
+            // Remove undefined values
+            Object.keys(params).forEach(key => {
+                if (params[key] === undefined) {
+                    delete params[key];
+                }
+            });
+
+            router.get(url, params, { preserveState: true, preserveScroll: true, replace: true });
+        }
     }, [search, status, url, filterKey, extraQuery, enabled]);
+
+    useEffect(() => {
+        isMounted.current = true;
+        return () => { isMounted.current = false; };
+    }, []);
 
     return {
         search,

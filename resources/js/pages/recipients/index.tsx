@@ -6,6 +6,7 @@ import Pagination from '@/components/pagination';
 import RowActions from '@/components/row-actions';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectFilter } from '@/components/ui/select-filter';
 import useListFilters from '@/hooks/use-list-filters';
 import AppLayout from '@/layouts/app-layout';
 import type { Paginated } from '@/types/pagination';
@@ -80,21 +81,17 @@ export default function RecipientsIndex() {
                         />
                     </div>
 
-                    <div className="grid w-48 gap-1.5">
-                        <Label htmlFor="status" className="text-xs">
-                            Estado
-                        </Label>
-                        <select
-                            id="status"
-                            value={status}
-                            onChange={(e) => setStatus(e.target.value as StatusFilter)}
-                            className="filter-select"
-                        >
-                            <option value="all">Todos</option>
-                            <option value="active">Activos</option>
-                            <option value="inactive">Inactivos</option>
-                        </select>
-                    </div>
+                    <SelectFilter
+                        id="status"
+                        label="Estado"
+                        value={status}
+                        onValueChange={(value) => setStatus(value as StatusFilter)}
+                        placeholder="Estado"
+                    >
+                        <option value="all">Todos</option>
+                        <option value="active">Activos</option>
+                        <option value="inactive">Inactivos</option>
+                    </SelectFilter>
                 </div>
 
                 {/* Tabla */}

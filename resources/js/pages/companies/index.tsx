@@ -6,6 +6,7 @@ import Pagination from '@/components/pagination';
 import RowActions from '@/components/row-actions';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectFilter } from '@/components/ui/select-filter';
 import useListFilters from '@/hooks/use-list-filters';
 import AppLayout from '@/layouts/app-layout';
 import type { Paginated } from '@/types/pagination';
@@ -90,21 +91,17 @@ export default function CompaniesIndex() {
                         />
                     </div>
 
-                    <div className="grid w-48 gap-1.5">
-                        <Label htmlFor="status" className="text-xs">
-                            Estado de cuenta
-                        </Label>
-                        <select
-                            id="status"
-                            value={status}
-                            onChange={(e) => setStatus(e.target.value as StatusFilter)}
-                            className="filter-select"
-                        >
-                            <option value="all">Todas</option>
-                            <option value="active">Activas</option>
-                            <option value="inactive">Inactivas</option>
-                        </select>
-                    </div>
+                    <SelectFilter
+                        id="status"
+                        label="Estado de cuenta"
+                        value={status}
+                        onValueChange={(value) => setStatus(value as StatusFilter)}
+                        placeholder="Estado"
+                    >
+                        <option value="all">Todas</option>
+                        <option value="active">Activas</option>
+                        <option value="inactive">Inactivas</option>
+                    </SelectFilter>
                 </div>
 
                 {/* Tabla */}

@@ -2,7 +2,19 @@ import { Link } from '@inertiajs/react';
 
 import type { Paginated } from '@/types/pagination';
 
-export default function Pagination({ page }: { page: Paginated<unknown> }) {
+interface PaginationProps {
+    page: {
+        data: unknown[];
+        total: number;
+        per_page: number;
+        current_page: number;
+        last_page: number;
+        prev_page_url?: string | null;
+        next_page_url?: string | null;
+    };
+}
+
+export default function Pagination({ page }: PaginationProps) {
     if (page.last_page <= 1) return null;
 
     return (

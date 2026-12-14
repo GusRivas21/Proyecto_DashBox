@@ -6,6 +6,7 @@ import PageHeader from '@/components/page-header';
 import ManagerOnly from '@/components/transporters/manager-only';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectFilter } from '@/components/ui/select-filter';
 import AppLayout from '@/layouts/app-layout';
 
 type Transporter = {
@@ -131,21 +132,18 @@ export default function TransportersIndex({ transporters, canCreate }: { transpo
                                         />
                                     </div>
                                 </div>
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="transporter-status" className="text-xs">
-                                        Estado
-                                    </Label>
-                                    <select
-                                        id="transporter-status"
-                                        value={status}
-                                        onChange={(event) => setStatus(event.target.value as StatusFilter)}
-                                        className="filter-select bg-background h-10 dark:[color-scheme:dark]"
-                                    >
-                                        <option value="all">Todos</option>
-                                        <option value="active">Activos</option>
-                                        <option value="inactive">Inactivos</option>
-                                    </select>
-                                </div>
+                                <SelectFilter
+                                    id="transporter-status"
+                                    label="Estado"
+                                    value={status}
+                                    onValueChange={(value) => setStatus(value as StatusFilter)}
+                                    placeholder="Estado"
+                                    className="bg-background h-10 dark:[color-scheme:dark]"
+                                >
+                                    <option value="all">Todos</option>
+                                    <option value="active">Activos</option>
+                                    <option value="inactive">Inactivos</option>
+                                </SelectFilter>
                             </div>
                         </div>
 

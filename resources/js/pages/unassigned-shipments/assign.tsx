@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import PageHeader from '@/components/page-header';
 import { Label } from '@/components/ui/label';
+import { SelectFilter } from '@/components/ui/select-filter';
 import AppLayout from '@/layouts/app-layout';
 
 type Shipment = {
@@ -119,26 +120,22 @@ export default function AssignShipment({ shipment, drivers }: PageProps) {
                     )}
 
                     <div className="flex flex-wrap gap-4">
-                        <div className="grid w-72 gap-1.5">
-                            <Label htmlFor="driver" className="text-xs">
-                                Transportista disponible *
-                            </Label>
-                            <select
-                                id="driver"
-                                value={data.driver_id}
-                                onChange={(e) => setData('driver_id', e.target.value)}
-                                disabled={noDrivers}
-                                className="filter-select"
-                            >
-                                <option value="">Selecciona un transportista</option>
+                        <SelectFilter
+                            id="driver"
+                            label="Transportista disponible *"
+                            value={data.driver_id}
+                            onValueChange={(value) => setData('driver_id', value)}
+                            placeholder="Selecciona un transportista"
+                            disabled={noDrivers}
+                        >
+                            <option value="">Selecciona un transportista</option>
 
-                                {drivers.map((d) => (
-                                    <option key={d.id} value={d.id}>
-                                        {d.name} · {d.zone ?? '—'}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                            {drivers.map((d) => (
+                                <option key={d.id} value={d.id}>
+                                    {d.name} · {d.zone ?? '—'}
+                                </option>
+                            ))}
+                        </SelectFilter>
 
                         <div className="grid w-72 gap-1.5">
                             <Label htmlFor="vehicle" className="text-xs">

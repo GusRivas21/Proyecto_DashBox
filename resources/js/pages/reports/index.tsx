@@ -11,7 +11,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/pagination';
-import { Label } from 'react-aria-components';
+import { SelectFilter } from '@/components/ui/select-filter';
 
 const reportViews = {
     deliveries: 'Historial de entregas',
@@ -136,20 +136,26 @@ export default function ShipmentReportsIndex() {
                             invalid={!!errors.date_to}
                             error={errors.date_to}
                         />
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="delivery-company">Empresa cliente</Label>
-                            <select id="delivery-company" className="filter-select" value={data.company_id} onChange={(event) => setData('company_id', event.target.value)}>
-                                <option value="">Todas las empresas</option>
-                                {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
-                            </select>
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="delivery-driver">Transportista</Label>
-                            <select id="delivery-driver" className="filter-select" value={data.driver_id} onChange={(event) => setData('driver_id', event.target.value)}>
-                                <option value="">Todos los transportistas</option>
-                                {drivers.map((driver) => <option key={driver.id} value={driver.id}>{driver.name}</option>)}
-                            </select>
-                        </div>
+                        <SelectFilter
+                            id="delivery-company"
+                            label="Empresa cliente"
+                            value={data.company_id}
+                            onValueChange={(value) => setData('company_id', value)}
+                            placeholder="Todas las empresas"
+                        >
+                            <option value="">Todas las empresas</option>
+                            {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+                        </SelectFilter>
+                        <SelectFilter
+                            id="delivery-driver"
+                            label="Transportista"
+                            value={data.driver_id}
+                            onValueChange={(value) => setData('driver_id', value)}
+                            placeholder="Todos los transportistas"
+                        >
+                            <option value="">Todos los transportistas</option>
+                            {drivers.map((driver) => <option key={driver.id} value={driver.id}>{driver.name}</option>)}
+                        </SelectFilter>
                         <div className="flex flex-wrap gap-2">
                             <Button type="submit" disabled={processing}>Filtrar</Button>
                             <Button type="button" variant="outline" onClick={clearFilters}>Limpiar</Button>

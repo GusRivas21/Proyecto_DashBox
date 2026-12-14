@@ -41,8 +41,9 @@ class SecurityHeaders
         $isLocal = app()->environment('local');
         $nonce = $request->attributes->get('csp_nonce', base64_encode(random_bytes(16)));
 
-        // Vite dev server (ajusta puerto si usas otro)
-        $viteOrigin = $isLocal ? 'http://127.0.0.1:5174' : '';
+        // Vite dev server - configurable via VITE_DEV_SERVER_URL env var, defaults to 5174
+        $viteDevUrl = env('VITE_DEV_SERVER_URL', 'http://127.0.0.1:5174');
+        $viteOrigin = $isLocal ? $viteDevUrl : '';
 
         $directives = [
             "default-src 'self'",

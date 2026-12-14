@@ -1,23 +1,18 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import FlashMessage from '@/components/flash-message';
 import PageHeader from '@/components/page-header';
-import Pagination from '@/components/pagination';
-import RowActions from '@/components/row-actions';
-import { Badge } from '@/components/ui/badge';
-import { DatePicker } from '@/components/ui/date-picker';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import ShipmentFilters from '@/components/ShipmentFilters';
+import ShipmentTable from '@/components/ShipmentTable';
 import useListFilters from '@/hooks/use-list-filters';
 import AppLayout from '@/layouts/app-layout';
 import type { Paginated } from '@/types/pagination';
 
-type Status = 'registered' | 'assigned' | 'in_transit' | 'delivered' | 'returned' | 'cancelled';
-type StatusFilter = 'all' | Status;
+export type Status = 'registered' | 'assigned' | 'in_transit' | 'delivered' | 'returned' | 'cancelled';
+export type StatusFilter = 'all' | Status;
 
-type Shipment = {
+export type Shipment = {
     id: number;
     recipient: string | null;
     size: string;
@@ -27,66 +22,31 @@ type Shipment = {
     editable: boolean;
 };
 
-type PageProps = {
+export type PageProps = {
     shipments: Paginated<Shipment>;
     filters: { search: string; status: StatusFilter; date_from: string; date_to: string };
     errors?: { date_from?: string; date_to?: string };
-    flash?: {
-        success?: string | null;
-        error?: string | null;
-    };
+    flash?: { success?: string | null; error?: string | null };
     auth: { user: { permissions: string[] } | null };
 };
 
-const sizeLabel: Record<string, string> = {
-    small: 'Pequeño',
-    medium: 'Mediano',
-    large: 'Grande',
+export type PermissionFlags = {
+    canCreate: boolean;
+    canUpdate: boolean;
+    canDelete: boolean;
 };
-
-const cargoLabel: Record<string, string> = {
-    fragile: 'Frágil',
-    neutral: 'Neutro',
-    heavy: 'Pesado',
-};
-
-const statusLabel: Record<Status, string> = {
-    registered: 'Pendiente',
-    assigned: 'Asignado',
-    in_transit: 'En camino',
-    delivered: 'Entregado',
-    returned: 'Devuelto',
-    cancelled: 'Cancelado',
-};
-
-const statusClass: Record<Status, string> = {
-    registered: 'text-amber-700 dark:text-amber-400',
-    assigned: 'text-blue-700 dark:text-blue-400',
-    in_transit: 'text-blue-700 dark:text-blue-400',
-    delivered: 'text-green-700 dark:text-green-400',
-    returned: 'text-muted-foreground',
-    cancelled: 'text-red-700 dark:text-red-400',
-};
-
-const date = (d: string) => d.split('-').reverse().join('/');
 
 export default function ShipmentsIndex() {
     const { shipments, filters, flash, auth, errors } = usePage<PageProps>().props;
-    const [dateFrom, setDateFrom] = useState(filters.date_from);
-    const [dateTo, setDateTo] = useState(filters.date_to);
-    const invalidRange = Boolean(dateFrom && dateTo && dateFrom > dateTo);
-    const dateQuery = useMemo(
-        () => ({ date_from: dateFrom || undefined, date_to: dateTo || undefined }),
-        [dateFrom, dateTo],
-    );
+
     const permissions = auth.user?.permissions ?? [];
-    const canCreate = permissions.includes('shipments.create');
-    const canUpdate = permissions.includes('shipments.edit');
-    const canDelete = permissions.includes('shipments.delete');
-    const { search, setSearch, status, setStatus, hasFilters } = useListFilters<StatusFilter>('/shipments', filters, 'status', {
-        query: dateQuery,
-        enabled: !invalidRange,
-    });
+    const permFlags = useMemo(() => ({
+        canCreate: permissions.includes('shipments.create'),
+        canUpdate: permissions.includes('shipments.edit'),
+        canDelete: permissions.includes('shipments.delete'),
+    }), [permissions]);
+
+    const { search, setSearch, status, setStatus, hasFilters } = useListFilters<StatusFilter>('/shipments', filters, 'status');
 
     return (
         <AppLayout breadcrumbs={[{ title: 'Envíos', href: '/shipments' }]}>
@@ -98,149 +58,31 @@ export default function ShipmentsIndex() {
                     title="Envíos"
                     description="Registra tus pedidos y consulta el estado de cada envío."
                 >
-                    {canCreate && (
+                    {permFlags.canCreate && (
                         <Link href="/shipments/create" className="btn-brand">
                             Registrar envío
                         </Link>
                     )}
                 </PageHeader>
 
-                <FlashMessage
-                    message={flash?.success}
-                    type="success"
+                <FlashMessage message={flash?.success} type="success" />
+                <FlashMessage message={flash?.error} type="error" />
+
+                <ShipmentFilters
+                    filters={filters}
+                    errors={errors}
+                    search={filters.search}
+                    setSearch={setSearch}
+                    status={filters.status}
+                    setStatus={setStatus}
+                    hasFilters={hasFilters}
                 />
 
-                <FlashMessage
-                    message={flash?.error}
-                    type="error"
+                <ShipmentTable
+                    shipments={shipments}
+                    permissions={permFlags}
+                    hasFilters={hasFilters}
                 />
-
-                {/* Filtros */}
-                <div className="flex flex-wrap items-start gap-4">
-                    <div className="grid w-full gap-1.5 sm:w-64">
-                        <Label htmlFor="search" className="text-xs">
-                            Buscar envío
-                        </Label>
-                        <Input
-                            id="search"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Destinatario, tamaño o naturaleza"
-                        />
-                    </div>
-
-                    <div className="grid w-full gap-1.5 sm:w-48">
-                        <Label htmlFor="status" className="text-xs">
-                            Estado
-                        </Label>
-                        <Select value={status} onValueChange={(value) => setStatus(value as StatusFilter)}>
-                            <SelectTrigger id="status">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent className="[&_[data-radix-select-viewport]]:h-auto">
-                                <SelectItem value="all">Todos</SelectItem>
-                                <SelectItem value="registered">Pendientes</SelectItem>
-                                <SelectItem value="assigned">Asignados</SelectItem>
-                                <SelectItem value="in_transit">En camino</SelectItem>
-                                <SelectItem value="delivered">Entregados</SelectItem>
-                                <SelectItem value="returned">Devueltos</SelectItem>
-                                <SelectItem value="cancelled">Cancelados</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <div className="w-full sm:w-40">
-                        <DatePicker
-                            label="Fecha de registro desde"
-                            value={dateFrom}
-                            onChange={setDateFrom}
-                            invalid={invalidRange}
-                            error={errors?.date_from}
-                        />
-                    </div>
-
-                    <div className="w-full sm:w-40">
-                        <DatePicker
-                            label="Fecha de registro hasta"
-                            value={dateTo}
-                            onChange={setDateTo}
-                            invalid={invalidRange}
-                            error={invalidRange ? 'La fecha final debe ser igual o posterior a la inicial.' : errors?.date_to}
-                        />
-                    </div>
-                </div>
-
-                {/* Tabla */}
-                <div className="rounded-xl border bg-card">
-                    <h2 className="px-5 py-4 text-sm font-semibold">Envíos registrados</h2>
-
-                    <div className="overflow-x-auto">
-                        <table className="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Destinatario</th>
-                                    <th>Tamaño</th>
-                                    <th>Naturaleza</th>
-                                    <th>Fecha</th>
-                                    <th>Estado</th>
-                                    <th>Acciones</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                {shipments.data.length === 0 && (
-                                    <tr>
-                                        <td colSpan={7} className="empty">
-                                            {hasFilters
-                                                ? 'No se encontraron envíos con esos filtros.'
-                                                : 'Aún no has registrado envíos.'}
-                                        </td>
-                                    </tr>
-                                )}
-
-                                {shipments.data.map((s) => (
-                                    <tr key={s.id}>
-                                        {/* Destinatario */}
-                                        <td>{s.recipient ?? '—'}</td>
-
-                                        {/* Tamaño */}
-                                        <td>{sizeLabel[s.size] ?? s.size}</td>
-
-                                        {/* Naturaleza */}
-                                        <td>{cargoLabel[s.cargo_type] ?? s.cargo_type}</td>
-
-                                        {/* Fecha */}
-                                        <td>{date(s.created_at)}</td>
-
-                                        {/* Estado */}
-                                        <td><Badge variant="outline" className={statusClass[s.status]}>{statusLabel[s.status] ?? s.status}</Badge></td>
-
-                                        {/* Acciones */}
-                                        <td>
-                                            <RowActions
-                                                editHref={
-                                                    canUpdate && s.editable
-                                                        ? `/shipments/${s.id}/edit`
-                                                        : undefined
-                                                }
-                                                deleteHref={
-                                                    canDelete && s.editable
-                                                        ? `/shipments/${s.id}`
-                                                        : undefined
-                                                }
-                                                confirmTitle="¿Cancelar envío?"
-                                                confirmMessage="El envío pasará a estado cancelado y ya no podrá modificarse. Solo se pueden cancelar envíos pendientes."
-                                                confirmButtonText="Confirmar cancelación"
-                                            />
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <Pagination page={shipments} />
-                </div>
             </div>
         </AppLayout>
     );

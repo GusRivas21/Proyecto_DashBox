@@ -15,6 +15,8 @@ import type { Paginated } from '@/types/pagination';
 type Change = {
     old?: unknown;
     new?: unknown;
+    before?: unknown;
+    after?: unknown;
     redacted?: boolean;
 };
 
@@ -36,6 +38,10 @@ type Props = {
 
 const fieldLabels: Record<string, string> = {
     status: 'Estado',
+    recipient: 'Destinatario',
+    address: 'Dirección de entrega',
+    size: 'Tamaño del paquete',
+    cargo_type: 'Tipo de carga',
     company_id: 'Empresa',
     contract_id: 'Contrato',
     weight: 'Peso',
@@ -48,8 +54,11 @@ const fieldLabels: Record<string, string> = {
 
 const statusLabels: Record<string, string> = {
     pending: 'Pendiente',
+    registered: 'Pendiente',
+    assigned: 'Asignado',
     in_transit: 'En tránsito',
     delivered: 'Entregado',
+    returned: 'Devuelto',
     cancelled: 'Cancelado',
 };
 
@@ -272,11 +281,11 @@ export default function AuditLogsIndex({
                                                                         ) : (
                                                                             <>
                                                                                 <p className="text-xs text-red-600 dark:text-red-400">
-                                                                                    Anterior: {formatValue(field, change.old)}
+                                                                                    Anterior: {formatValue(field, 'before' in change ? change.before : change.old)}
                                                                                 </p>
 
                                                                                 <p className="text-xs text-green-700 dark:text-green-400">
-                                                                                    Nuevo: {formatValue(field, change.new)}
+                                                                                    Nuevo: {formatValue(field, 'after' in change ? change.after : change.new)}
                                                                                 </p>
                                                                             </>
                                                                         )}

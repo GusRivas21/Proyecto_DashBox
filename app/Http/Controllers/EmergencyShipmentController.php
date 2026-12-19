@@ -40,7 +40,11 @@ class EmergencyShipmentController extends Controller
         $current = $service->find($manager, $shipment);
 
         return Inertia::render('emergency/edit', [
-            'shipment' => [...$service->row($current), 'recipient_id' => $current->recipient_id, 'version' => $service->version($current)],
+            'shipment' => [
+                ...$service->row($current),
+                ...$current->only('recipient_id', 'size', 'cargo_type'),
+                'version' => $service->version($current),
+            ],
             'recipients' => $shipments->recipientsForCompany($current->company_id)->map->only(['id', 'name', 'address']),
             'allowedStatuses' => $service->statuses($current),
             'statuses' => Shipment::STATUS_LABELS,
@@ -60,12 +64,16 @@ class EmergencyShipmentController extends Controller
         $data = $request->validate([
             'recipient_id' => ['required', 'integer', 'min:1'],
             'address' => ['required', 'string', 'max:255'],
+            'size' => ['sometimes', 'required', Rule::in(Shipment::SIZES)],
+            'cargo_type' => ['sometimes', 'required', Rule::in(Shipment::CARGO_TYPES)],
             'status' => ['required', Rule::in(Shipment::STATUSES)],
             'version' => ['required', 'string', 'size:64'],
         ], [
             'recipient_id.*' => 'Selecciona un destinatario válido.',
             'address.required' => 'Indica la dirección de entrega.',
             'address.max' => 'La dirección admite hasta 255 caracteres.',
+            'size.*' => 'Selecciona un tamaño válido para el paquete.',
+            'cargo_type.*' => 'Selecciona un tipo de carga válido.',
             'status.*' => 'Selecciona un estado válido.',
             'version.*' => 'Recarga la edición para actualizar los datos del envío.',
         ]);

@@ -217,15 +217,6 @@ export default function CompaniesIndex() {
                     <Pagination page={companies} />
                 </div>
 
-                {/* Aviso de baja lógica */}
-                <div className="rounded-lg border border-brand/20 bg-brand/5 px-4 py-3 text-sm">
-                    <p className="font-semibold text-brand dark:text-brand-light">
-                        Baja lógica, sin pérdida de historial
-                    </p>
-                    <p className="mt-0.5 text-muted-foreground">
-                        Desactivar una empresa también desactiva su cuenta; sus registros se conservan.
-                    </p>
-                </div>
             </div>
         </AppLayout>
     );

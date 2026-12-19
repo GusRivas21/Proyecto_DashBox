@@ -38,9 +38,9 @@ export default function ManagerDashboard() {
             breadcrumb="Operaciones de zona"
             action={
                 access.assign ? (
-                    <Button asChild>
-                        <Link href={access.assign}>Asignar envío</Link>
-                    </Button>
+                    <Link href={access.assign} className="btn-brand">
+                        Asignar envío
+                    </Link>
                 ) : undefined
             }
         >

@@ -31,12 +31,6 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
                 <SidebarTrigger className="-ml-1" />
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
-            {name && (
-                <div className="hidden min-w-0 text-right sm:block">
-                    <p className="text-foreground truncate text-xs font-semibold">{name}</p>
-                    <p className="text-muted-foreground truncate text-[11px]">{[roleLabel, location].filter(Boolean).join(' · ')}</p>
-                </div>
-            )}
         </header>
     );
 }

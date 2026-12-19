@@ -47,9 +47,9 @@ export default function CompanyDashboard() {
             breadcrumb="Portal de empresa"
             action={
                 access.createShipment ? (
-                    <Button asChild>
-                        <Link href={access.createShipment}>Crear envío</Link>
-                    </Button>
+                    <Link href={access.createShipment} className="btn-brand">
+                        Crear envío
+                    </Link>
                 ) : undefined
             }
         >

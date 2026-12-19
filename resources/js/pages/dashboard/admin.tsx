@@ -57,9 +57,9 @@ export default function AdminDashboard() {
             breadcrumb="Administración"
             action={
                 access.reports ? (
-                    <Button asChild className="shrink-0">
-                        <Link href={access.reports}>Consultar historial</Link>
-                    </Button>
+                    <Link href={access.reports} className="btn-brand shrink-0">
+                        Consultar historial
+                    </Link>
                 ) : undefined
             }
         >

@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
-import { ReactNode, useMemo } from 'react';
+import { ReactNode } from 'react';
 
-interface Column<T> {
+export interface Column<T> {
     key: string;
     header: string;
     render?: (row: T, index: number) => ReactNode;
@@ -30,60 +30,51 @@ export default function DataTable<T>({
     striped = true,
     hoverable = true,
 }: DataTableProps<T>) {
-    const emptyContent = useMemo(() => (
-        <tr>
-            <td colSpan={columns.length} className="empty py-12 text-center">
-                <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
-                    <p className="font-medium">{emptyMessage}</p>
-                    {emptyDescription && <p className="text-sm text-muted-foreground">{emptyDescription}</p>}
-                </div>
-            </td>
-        </tr>
-    ), [emptyMessage, emptyDescription, columns.length]);
-
+    // Las rayas y el hover se aplican a las filas (no al tbody)
     const tbodyClassName = cn(
-        'divide-y divide-muted/20',
-        striped && 'even:bg-muted/20',
-        hoverable && 'hover:bg-muted/30'
-    );
-
-    const emptyRow = (
-        <tr>
-            <td colSpan={columns.length} className="empty py-12 text-center">
-                <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
-                    <p className="font-medium">{emptyMessage}</p>
-                    {emptyDescription && <p className="text-sm text-muted-foreground">{emptyDescription}</p>}
-                </div>
-            </td>
-        </tr>
+        'divide-y',
+        striped && '[&>tr:nth-child(even)]:bg-muted/40',
+        hoverable && '[&>tr:hover]:bg-muted/60',
     );
 
     return (
-        <div className={cn('rounded-xl border bg-card overflow-hidden', className)}>
+        <div className={cn('overflow-hidden rounded-xl border bg-card', className)}>
             <div className="overflow-x-auto">
                 <table className="data-table w-full">
-                    <thead className="border-y bg-muted/40 text-xs text-muted-foreground">
+                    <thead className="border-y bg-muted text-xs text-muted-foreground">
                         <tr>
                             {columns.map((column) => (
                                 <th
                                     key={column.key}
                                     scope="col"
-                                    className={cn('px-3 py-3 font-semibold text-left', column.headerClassName)}
+                                    className={cn('px-6 py-3 text-left font-semibold', column.headerClassName)}
                                 >
                                     {column.header}
                                 </th>
                             ))}
                         </tr>
                     </thead>
+
                     <tbody className={tbodyClassName}>
                         {data.length === 0 ? (
-                            emptyRow
+                            <tr>
+                                <td colSpan={columns.length} className="empty py-12 text-center">
+                                    <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
+                                        <p className="font-medium">{emptyMessage}</p>
+                                        {emptyDescription && (
+                                            <p className="text-sm text-muted-foreground">{emptyDescription}</p>
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
                         ) : (
                             data.map((row, index) => (
                                 <tr key={keyExtractor(row)}>
                                     {columns.map((column) => (
-                                        <td key={column.key} className={cn('px-3 py-3', column.className)}>
-                                            {column.render ? column.render(row, index) : String((row as Record<string, unknown>)[column.key] ?? '')}
+                                        <td key={column.key} className={cn('px-6 py-4', column.className)}>
+                                            {column.render
+                                                ? column.render(row, index)
+                                                : String((row as Record<string, unknown>)[column.key] ?? '')}
                                         </td>
                                     ))}
                                 </tr>

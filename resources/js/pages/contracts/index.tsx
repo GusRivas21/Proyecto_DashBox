@@ -193,7 +193,6 @@ export default function ContractsIndex() {
                     {permFlags.canCreate && (
                         <Button asChild variant="brand" size="md">
                             <Link href="/contracts/create">
-                                <Plus className="size-4 mr-2" />
                                 Registrar contrato
                             </Link>
                         </Button>

@@ -3,15 +3,14 @@ import { Download } from 'lucide-react';
 import type { SubmitEvent } from 'react';
 import { useEffect } from 'react';
 
-import PageHeader from '@/components/page-header';
 import Pagination from '@/components/pagination';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
+import DataTable, { type Column } from '@/components/ui/data-table';
+import { SelectFilter } from '@/components/ui/select-filter';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/pagination';
-import { SelectFilter } from '@/components/ui/select-filter';
 
 const reportViews = {
     deliveries: 'Historial de entregas',
@@ -58,6 +57,7 @@ export default function ShipmentReportsIndex() {
     const title = reportViews[view];
     const allZones = zone === null;
     const countLabel = history ? 'entrega' : 'envío';
+
     const submitFilters = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         get('/reports?view=deliveries', { preserveState: true, preserveScroll: true, replace: true });
@@ -77,152 +77,202 @@ export default function ShipmentReportsIndex() {
         });
     }
 
+    const columns: Column<Shipment>[] = [
+        {
+            key: 'code',
+            header: 'Envío',
+            className: 'whitespace-nowrap font-semibold text-primary',
+            render: (s) => s.code,
+        },
+        {
+            key: 'company',
+            header: 'Empresa',
+            render: (s) => s.company ?? '—',
+        },
+        {
+            key: 'recipient',
+            header: 'Destinatario',
+            render: (s) => s.recipient ?? '—',
+        },
+        {
+            key: 'driver',
+            header: 'Transportista',
+            render: (s) => s.driver ?? '—',
+        },
+        ...(allZones
+            ? [
+                  {
+                      key: 'zone',
+                      header: 'Zona',
+                      render: (s: Shipment) => s.zone ?? '—',
+                  },
+              ]
+            : []),
+        {
+            key: 'registered_on',
+            header: 'Registrado',
+            className: 'whitespace-nowrap tabular-nums text-muted-foreground',
+            render: (s) => formatDate(s.registered_on),
+        },
+        {
+            key: 'delivered_on',
+            header: 'Entregado',
+            className: 'whitespace-nowrap tabular-nums text-muted-foreground',
+            render: (s) =>
+                s.status === 'delivered' && !s.delivered_on ? (
+                    <span className="text-muted-foreground">Sin fecha registrada</span>
+                ) : (
+                    formatDate(s.delivered_on)
+                ),
+        },
+        {
+            key: 'status',
+            header: 'Estado',
+            render: (s) => (
+                <span
+                    className={
+                        s.status === 'delivered'
+                            ? 'inline-flex items-center gap-1.5 rounded-md bg-green-500/10 px-2 py-1 text-xs font-medium text-green-700 dark:text-green-400'
+                            : 'inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground'
+                    }
+                >
+                    <span
+                        className={
+                            s.status === 'delivered' ? 'size-1.5 rounded-full bg-green-600' : 'size-1.5 rounded-full bg-muted-foreground'
+                        }
+                    />
+                    {s.status_label}
+                </span>
+            ),
+        },
+    ];
+
     return (
         <AppLayout breadcrumbs={[{ title: 'Reportes e historial', href: '/reports' }]}>
             <Head title={title} />
 
-            <div className="flex flex-col gap-6 p-6 lg:p-8">
-                <PageHeader
-                    eyebrow={allZones ? 'Todas las zonas' : `Zona ${zone}`}
-                    title={title}
-                    description={
-                        history ? 'Consulta los envíos completados y cuándo se entregaron.' : 'Consulta los envíos registrados y su estado actual.'
-                    }
-                />
+            <div className="flex flex-col gap-10 p-6 lg:gap-12 lg:p-10">
+                {/* Encabezado */}
+                <header className="flex flex-wrap items-end justify-between gap-4">
+                    <div className="space-y-2">
+                        <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-primary uppercase">
+                            <span className="size-1.5 rounded-full bg-primary" />
+                            {allZones ? 'Todas las zonas' : `Zona ${zone}`}
+                        </p>
+                        <h1 className="text-4xl font-bold tracking-tight">
+                            {title}<span className="text-primary">.</span>
+                        </h1>
+                        <p className="text-sm text-muted-foreground">
+                            {history ? 'Consulta los envíos completados y cuándo se entregaron.' : 'Consulta los envíos registrados y su estado actual.'}
+                        </p>
+                    </div>
 
+                    {canExport && (
+                        <Button asChild variant="outline" size="md">
+                            <a href={`/reports/export?${exportUrl.toString()}`}>
+                                <Download className="size-4 mr-2" aria-hidden="true" />
+                                Descargar Excel
+                            </a>
+                        </Button>
+                    )}
+                </header>
+
+                {/* Vistas / Pestañas de reporte */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <nav aria-label="Vistas del reporte" className="bg-muted/40 flex flex-wrap items-center gap-1 rounded-lg border p-1">
+                    <nav aria-label="Vistas del reporte" className="flex flex-wrap items-center gap-1.5 rounded-xl border bg-muted/60 p-1.5">
                         {Object.entries(reportViews).map(([key, label]) => (
                             <Link
                                 key={key}
                                 href={key === 'deliveries' ? `/reports?${historyUrl.toString()}` : `/reports?view=${key}`}
                                 aria-current={view === key ? 'page' : undefined}
                                 className={cn(
-                                    'focus-visible:ring-ring rounded-md border px-3 py-1.5 text-sm font-medium focus-visible:ring-2 focus-visible:outline-hidden',
+                                    'focus-visible:ring-ring rounded-lg px-4 py-2 text-sm font-medium transition-all focus-visible:ring-2 focus-visible:outline-hidden',
                                     view === key
-                                        ? 'border-border bg-background text-foreground shadow-xs'
-                                        : 'text-muted-foreground hover:text-foreground border-transparent',
+                                        ? 'bg-white text-foreground shadow-sm dark:bg-zinc-800 dark:text-white'
+                                        : 'text-muted-foreground hover:text-foreground hover:bg-white/50 dark:hover:bg-zinc-800/50',
                                 )}
                             >
                                 {label}
                             </Link>
                         ))}
                     </nav>
-                    {canExport && (
-                        <Button asChild variant="outline" size="sm">
-                            <a href={`/reports/export?${exportUrl.toString()}`}>
-                                <Download aria-hidden="true" />
-                                Descargar Excel
-                            </a>
-                        </Button>
-                    )}
                 </div>
 
-                {history && (
-                    <form onSubmit={submitFilters} className="bg-card grid gap-4 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-                        <DatePicker
-                            label="Desde"
-                            value={data.date_from}
-                            maxDate={data.date_to || undefined}
-                            onChange={(value) => setData('date_from', value)}
-                            invalid={!!errors.date_from}
-                            error={errors.date_from}
-                        />
-                        <DatePicker
-                            label="Hasta"
-                            value={data.date_to}
-                            minDate={data.date_from || undefined}
-                            onChange={(value) => setData('date_to', value)}
-                            invalid={!!errors.date_to}
-                            error={errors.date_to}
-                        />
-                        <SelectFilter
-                            id="delivery-company"
-                            label="Empresa cliente"
-                            value={data.company_id}
-                            onValueChange={(value) => setData('company_id', value)}
-                            placeholder="Todas las empresas"
-                        >
-                            <option value="">Todas las empresas</option>
-                            {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
-                        </SelectFilter>
-                        <SelectFilter
-                            id="delivery-driver"
-                            label="Transportista"
-                            value={data.driver_id}
-                            onValueChange={(value) => setData('driver_id', value)}
-                            placeholder="Todos los transportistas"
-                        >
-                            <option value="">Todos los transportistas</option>
-                            {drivers.map((driver) => <option key={driver.id} value={driver.id}>{driver.name}</option>)}
-                        </SelectFilter>
-                        <div className="flex flex-wrap gap-2">
-                            <Button type="submit" disabled={processing}>Filtrar</Button>
-                            <Button type="button" variant="outline" onClick={clearFilters}>Limpiar</Button>
+                {/* Sección de resultados con filtros internos */}
+                <section aria-label={title} className="overflow-hidden rounded-xl border bg-card shadow-sm">
+                    <div className="space-y-1 px-6 pt-8 pb-4">
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-base font-semibold">{title}</h2>
+                            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
+                                {shipments.total}
+                            </span>
                         </div>
-                    </form>
-                )}
-
-                <section aria-label={title} className="bg-card rounded-xl border">
-                    <p className="px-5 py-4 text-sm font-medium tabular-nums" aria-live="polite">
-                        {shipments.total} {countLabel}
-                        {shipments.total === 1 ? '' : 's'}
-                    </p>
-                    <div className="overflow-x-auto">
-                        <table className="data-table [&_td]:px-3 2xl:[&_td]:px-5 [&_th]:px-3 2xl:[&_th]:px-5">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Envío</th>
-                                    <th scope="col">Empresa</th>
-                                    <th scope="col">Destinatario</th>
-                                    <th scope="col">Transportista</th>
-                                    {allZones && <th scope="col">Zona</th>}
-                                    <th scope="col">Registrado</th>
-                                    <th scope="col">Entregado</th>
-                                    <th scope="col">Estado</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {shipments.data.length === 0 && (
-                                    <tr>
-                                        <td colSpan={allZones ? 8 : 7} className="empty">
-                                            {history ? 'Todavía no hay entregas realizadas en este historial.' : 'Todavía no hay envíos registrados.'}
-                                        </td>
-                                    </tr>
-                                )}
-                                {shipments.data.map((shipment) => (
-                                    <tr key={shipment.code}>
-                                        <td className="font-semibold whitespace-nowrap">{shipment.code}</td>
-                                        <td>{shipment.company ?? '—'}</td>
-                                        <td>{shipment.recipient ?? '—'}</td>
-                                        <td>{shipment.driver ?? '—'}</td>
-                                        {allZones && <td>{shipment.zone ?? '—'}</td>}
-                                        <td className="whitespace-nowrap tabular-nums">{formatDate(shipment.registered_on)}</td>
-                                        <td className="whitespace-nowrap tabular-nums">
-                                            {shipment.status === 'delivered' && !shipment.delivered_on ? (
-                                                <span className="text-muted-foreground">Sin fecha registrada</span>
-                                            ) : (
-                                                formatDate(shipment.delivered_on)
-                                            )}
-                                        </td>
-                                        <td>
-                                            <Badge
-                                                variant="outline"
-                                                className={
-                                                    shipment.status === 'delivered'
-                                                        ? 'border-green-500/40 text-green-700 dark:text-green-300'
-                                                        : undefined
-                                                }
-                                            >
-                                                {shipment.status_label}
-                                            </Badge>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                        <p className="text-xs text-muted-foreground">
+                            {history ? 'Listado de entregas realizadas y sus metadatos.' : 'Listado completo de envíos en curso y su estado.'}
+                        </p>
                     </div>
-                    <Pagination page={shipments} />
+
+                    {history && (
+                        <form onSubmit={submitFilters} className="grid gap-4 px-6 pt-4 pb-6 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+                            <DatePicker
+                                label="Desde"
+                                value={data.date_from}
+                                maxDate={data.date_to || undefined}
+                                onChange={(value) => setData('date_from', value)}
+                                invalid={!!errors.date_from}
+                                error={errors.date_from}
+                            />
+                            <DatePicker
+                                label="Hasta"
+                                value={data.date_to}
+                                minDate={data.date_from || undefined}
+                                onChange={(value) => setData('date_to', value)}
+                                invalid={!!errors.date_to}
+                                error={errors.date_to}
+                            />
+                            <SelectFilter
+                                id="delivery-company"
+                                label="Empresa cliente"
+                                value={data.company_id}
+                                onValueChange={(value) => setData('company_id', value)}
+                            >
+                                <option value="">Todas las empresas</option>
+                                {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+                            </SelectFilter>
+                            <SelectFilter
+                                id="delivery-driver"
+                                label="Transportista"
+                                value={data.driver_id}
+                                onValueChange={(value) => setData('driver_id', value)}
+                            >
+                                <option value="">Todos los transportistas</option>
+                                {drivers.map((driver) => <option key={driver.id} value={driver.id}>{driver.name}</option>)}
+                            </SelectFilter>
+                            <div className="flex flex-wrap gap-2 pt-1">
+                                <Button type="submit" disabled={processing} variant="brand">Filtrar</Button>
+                                <Button type="button" variant="outline" onClick={clearFilters}>Limpiar</Button>
+                            </div>
+                        </form>
+                    )}
+
+                    <DataTable
+                        data={shipments.data}
+                        columns={columns}
+                        keyExtractor={(shipment) => shipment.code}
+                        emptyMessage={history ? 'Todavía no hay entregas realizadas en este historial.' : 'Todavía no hay envíos registrados.'}
+                        emptyDescription="Intenta ajustar los filtros de búsqueda o el rango de fechas."
+                        className="rounded-none border-0"
+                    />
+
+                    {/* Pie */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4 text-xs text-muted-foreground">
+                        <span>
+                            Mostrando <strong className="text-foreground">{shipments.data.length}</strong> de{' '}
+                            <strong className="text-foreground">{shipments.total}</strong> {countLabel}
+                            {shipments.total === 1 ? '' : 's'}
+                        </span>
+                        <Pagination page={shipments} />
+                    </div>
                 </section>
             </div>
         </AppLayout>

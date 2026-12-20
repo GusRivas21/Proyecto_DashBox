@@ -4,8 +4,8 @@ import { useId, useState, type FormEvent } from 'react';
 
 import FlashMessage from '@/components/flash-message';
 import InputError from '@/components/input-error';
-import PageHeader from '@/components/page-header';
 import Pagination from '@/components/pagination';
+import DataTable, { type Column } from '@/components/ui/data-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -124,72 +124,112 @@ function ReturnShipmentDialog({ shipment }: { shipment: Shipment }) {
 export default function ShipmentReturnsIndex() {
     const { shipments, zone, flash, errors } = usePage<PageProps>().props;
 
+    const columns: Column<Shipment>[] = [
+        {
+            key: 'code',
+            header: 'Envío',
+            render: (s) => <div className="font-semibold whitespace-nowrap">{shipmentCode(s.id)}</div>,
+        },
+        {
+            key: 'company',
+            header: 'Empresa',
+            render: (s) => s.company ?? '—',
+        },
+        {
+            key: 'recipient',
+            header: 'Destinatario',
+            render: (s) => s.recipient ?? '—',
+        },
+        {
+            key: 'status',
+            header: 'Estado',
+            render: (s) => (
+                <Badge
+                    variant="outline"
+                    className={
+                        s.status === 'returned'
+                            ? 'border-violet-500/40 text-violet-700 dark:text-violet-300'
+                            : 'border-blue-500/40 text-blue-700 dark:text-blue-300'
+                    }
+                >
+                    {statusLabels[s.status]}
+                </Badge>
+            ),
+        },
+        {
+            key: 'reason',
+            header: 'Motivo',
+            render: (s) => <span className="text-muted-foreground max-w-64 wrap-anywhere">{s.reason ?? '—'}</span>,
+        },
+        {
+            key: 'actions',
+            header: 'Acción',
+            headerClassName: 'w-24',
+            render: (s) => (s.can_return ? <ReturnShipmentDialog shipment={s} /> : '—'),
+        },
+    ];
+
     return (
         <AppLayout breadcrumbs={[{ title: 'Devoluciones', href: '/returns' }]}>
             <Head title="Devoluciones" />
 
-            <div className="flex flex-col gap-6 p-6 lg:p-8">
-                <PageHeader
-                    eyebrow={zone ? `Zona ${zone}` : 'Mi zona'}
-                    title="Devoluciones"
-                    description="Registra devoluciones y consulta los motivos de los envíos devueltos en tu zona."
-                />
-                <FlashMessage message={flash?.success} />
+            <div className="flex flex-col gap-10 p-6 lg:gap-12 lg:p-10">
+                {/* Encabezado */}
+                <header className="flex flex-wrap items-end justify-between gap-4">
+                    <div className="space-y-2">
+                        <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-primary uppercase">
+                            <span className="size-1.5 rounded-full bg-primary" />
+                            {zone ? `Zona ${zone}` : 'Mi zona'}
+                        </p>
+                        <h1 className="text-4xl font-bold tracking-tight">
+                            Devoluciones<span className="text-primary">.</span>
+                        </h1>
+                        <p className="text-sm text-muted-foreground">
+                            Registra devoluciones y consulta los motivos de los envíos devueltos en tu zona.
+                        </p>
+                    </div>
+                </header>
+
+                <FlashMessage message={flash?.success} type="success" />
                 <InputError
                     role="alert"
                     message={errors?.shipment_id}
                     className="border-destructive/30 bg-destructive/5 rounded-md border px-4 py-3"
                 />
 
-                <section aria-labelledby="return-shipments-heading" className="bg-card rounded-xl border">
-                    <h2 id="return-shipments-heading" className="px-5 py-4 text-sm font-semibold">
-                        Envíos de tu zona
-                    </h2>
-                    <div className="overflow-x-auto">
-                        <table className="data-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Envío</th>
-                                    <th scope="col">Empresa</th>
-                                    <th scope="col">Destinatario</th>
-                                    <th scope="col">Estado</th>
-                                    <th scope="col">Motivo</th>
-                                    <th scope="col">Acción</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {shipments.data.length === 0 && (
-                                    <tr>
-                                        <td colSpan={6} className="empty">
-                                            No hay envíos disponibles para devolver ni devoluciones registradas en tu zona.
-                                        </td>
-                                    </tr>
-                                )}
-                                {shipments.data.map((shipment) => (
-                                    <tr key={shipment.id}>
-                                        <td className="font-semibold whitespace-nowrap">{shipmentCode(shipment.id)}</td>
-                                        <td>{shipment.company ?? '—'}</td>
-                                        <td>{shipment.recipient ?? '—'}</td>
-                                        <td>
-                                            <Badge
-                                                variant="outline"
-                                                className={
-                                                    shipment.status === 'returned'
-                                                        ? 'border-violet-500/40 text-violet-700 dark:text-violet-300'
-                                                        : 'border-blue-500/40 text-blue-700 dark:text-blue-300'
-                                                }
-                                            >
-                                                {statusLabels[shipment.status]}
-                                            </Badge>
-                                        </td>
-                                        <td className="text-muted-foreground max-w-64 wrap-anywhere">{shipment.reason ?? '—'}</td>
-                                        <td>{shipment.can_return ? <ReturnShipmentDialog shipment={shipment} /> : '—'}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                {/* Directorio */}
+                <section aria-labelledby="return-shipments-heading" className="overflow-hidden rounded-xl border bg-card shadow-sm">
+                    <div className="space-y-1 px-6 pt-8">
+                        <div className="flex items-center gap-2">
+                            <h2 id="return-shipments-heading" className="text-base font-semibold">
+                                Envíos de tu zona
+                            </h2>
+                            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
+                                {shipments.total}
+                            </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            Consulta y gestiona las devoluciones de envíos.
+                        </p>
                     </div>
-                    <Pagination page={shipments} />
+
+                    {/* Tabla */}
+                    <DataTable
+                        data={shipments.data}
+                        columns={columns}
+                        keyExtractor={(s) => s.id}
+                        emptyMessage="No hay envíos disponibles para devolver ni devoluciones registradas en tu zona."
+                        className="rounded-none border-0 pt-6"
+                    />
+
+                    {/* Pie */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4 text-xs text-muted-foreground">
+                        <span>
+                            Mostrando <strong className="text-foreground">{shipments.data.length}</strong> de{' '}
+                            <strong className="text-foreground">{shipments.total}</strong> {shipments.total === 1 ? 'envío' : 'envíos'}
+                        </span>
+                        <Pagination page={shipments} />
+                    </div>
                 </section>
             </div>
         </AppLayout>
